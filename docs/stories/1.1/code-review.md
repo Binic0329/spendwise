@@ -2,7 +2,7 @@
 
 ## 구현 요약
 
-사용자 승인 범위인 Next.js + TypeScript + Tailwind CSS 최소 개발 기반을 구성했다. 거래 기능, DB, Vitest·E2E suite, CI 및 배포는 추가하지 않았다.
+사용자 승인 범위인 Next.js + TypeScript + Tailwind CSS 최소 개발 기반을 구성했습니다. 거래 기능, DB, Vitest·E2E suite, CI 및 배포는 추가하지 않았습니다.
 
 | Acceptance criteria | 결과와 근거 |
 | --- | --- |
@@ -44,11 +44,11 @@ export const metadata: Metadata = {
 <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-16 text-slate-900">
 ```
 
-화면 콘텐츠는 정적이다. `globals.css`의 `@import "tailwindcss"`와 `next.config.ts`의 CSS loader가 utility를 실제 CSS로 변환한다. `layout.tsx`는 `<html lang="ko">`와 `<body>`를 제공한다.
+화면 콘텐츠는 정적입니다. `globals.css`의 `@import "tailwindcss"`와 `next.config.ts`의 CSS loader가 utility를 실제 CSS로 변환합니다. `layout.tsx`는 `<html lang="ko">`와 `<body>`를 제공합니다.
 
 ## 요청 및 데이터 흐름
 
-`GET /` → App Router가 `page.tsx`와 `layout.tsx`를 조합 → HTML 및 CSS 응답 → 브라우저 표시. production build에서 `/`는 정적 prerender 결과다. 사용자 입력·서버 API·DB 조회가 없어 별도 입력 검증이나 저장 경계는 없다. 개발 서버는 수정 반영·진단용이고 production 서버는 build 산출물을 제공한다. 미존재 경로는 Next.js 기본 not-found 경로를 사용하며 직접 브라우저 검증하지 않았다.
+`GET /` → App Router가 `page.tsx`와 `layout.tsx`를 조합 → HTML 및 CSS 응답 → 브라우저 표시. production build에서 `/`는 정적 prerender 결과입니다. 사용자 입력·서버 API·DB 조회가 없어 별도 입력 검증이나 저장 경계는 없습니다. 개발 서버는 수정 반영·진단용이고 production 서버는 build 산출물을 제공합니다. 미존재 경로는 Next.js 기본 not-found 경로를 사용하며 직접 브라우저 검증하지 않았습니다.
 
 ## 설계 결정과 대안
 
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
 
 ## 테스트 결과와 한계
 
-환경: Linux, Node.js 24.22.1, npm 11.9.0. 아래 npm 명령은 저장소 루트 `/workspace/spendwise`에서 실행했다.
+환경: Linux, Node.js 24.22.1, npm 11.9.0. 아래 npm 명령은 저장소 루트 `/workspace/spendwise`에서 실행했습니다.
 
 | 실행 명령·작업 | 검증 대상 | 결과 | 근거 |
 | --- | --- | --- | --- |
@@ -78,17 +78,17 @@ export const metadata: Metadata = {
 | `npm audit` | 전체 의존성 | 실패 | exit 1; 개발 의존성 경로 moderate 8건 |
 | Vitest·저장소 Playwright suite | 향후 테스트 기반 | 미실행 | 아직 구성하지 않음; Story 1.2·1.3 범위 |
 
-브라우저 확인은 저장소 밖 `/tmp/spendwise-browser-check`에 설치한 Playwright 1.65.0과 `/usr/bin/chromium`을 이용했다. 두 서버에 접속한 뒤 title, html 언어, h1, `getComputedStyle`, 모바일 scrollWidth, `pageerror`를 assertion으로 검사했다. 저장소에 지속 실행할 suite나 테스트 명령을 추가한 것은 아니며, 2개 임시 시나리오 결과를 단위 테스트 통과 수로 해석하지 않는다. 임시 스크립트는 해당 디렉터리의 `check.cjs`이며 향후 환경에서 보존을 보장하지 않는다.
+브라우저 확인은 저장소 밖 `/tmp/spendwise-browser-check`에 설치한 Playwright 1.65.0과 `/usr/bin/chromium`을 이용했습니다. 두 서버에 접속한 뒤 title, html 언어, h1, `getComputedStyle`, 모바일 scrollWidth, `pageerror`를 assertion으로 검사했습니다. 저장소에 지속 실행할 suite나 테스트 명령을 추가한 것은 아니며, 2개 임시 시나리오 결과를 단위 테스트 통과 수로 해석하지 않습니다. 임시 스크립트는 해당 디렉터리의 `check.cjs`이며 향후 환경에서 보존을 보장하지 않습니다.
 
-초기 npm 캐시와 생성기 설정 디렉터리의 홈 쓰기가 실패해 각각 `/tmp/spendwise-npm-cache`, `XDG_CONFIG_HOME=/tmp/spendwise-config`로 재시도했다. 현재 프로젝트 설치에는 `.npmrc` 캐시 설정을 사용한다. 생성기는 임시 디렉터리에서 실행했으며 기존 `AGENTS.md`를 덮어쓰지 않았다. 개발 서버의 자동 추가 블록은 공식 `agentRules: false` 설정으로 제거·재발 방지했고 기존 파일과 차이가 없음을 확인했다.
+초기 npm 캐시와 생성기 설정 디렉터리의 홈 쓰기가 실패해 각각 `/tmp/spendwise-npm-cache`, `XDG_CONFIG_HOME=/tmp/spendwise-config`로 재시도했습니다. 현재 프로젝트 설치에는 `.npmrc` 캐시 설정을 사용합니다. 생성기는 임시 디렉터리에서 실행했으며 기존 `AGENTS.md`를 덮어쓰지 않았습니다. 개발 서버의 자동 추가 블록은 공식 `agentRules: false` 설정으로 제거·재발 방지했고 기존 파일과 차이가 없음을 확인했습니다.
 
-전체 audit의 원인은 `@typescript-eslint/typescript-estree` → `minimatch@10.2.6`의 DoS advisory(GHSA-g3hv-75wg-m249)와 이를 참조하는 개발 도구들이다. 최신 typescript-eslint 8.72.1도 `^10.2.2`를 요구함을 확인했다. `audit fix --force`가 Next 설정의 major downgrade를 제안하므로 적용하지 않았다. ESLint 9.39.5 지원 종료 경고도 남아 있다. runtime 검사 0건이 보안 전체를 보장하지 않으며 개발 도구 업데이트·호환성 검토는 남은 위험이다.
+전체 audit의 원인은 `@typescript-eslint/typescript-estree` → `minimatch@10.2.6`의 DoS advisory(GHSA-g3hv-75wg-m249)와 이를 참조하는 개발 도구들입니다. 최신 typescript-eslint 8.72.1도 `^10.2.2`를 요구함을 확인했습니다. `audit fix --force`가 Next 설정의 major downgrade를 제안하므로 적용하지 않았습니다. ESLint 9.39.5 지원 종료 경고도 남아 있습니다. runtime 검사 0건이 보안 전체를 보장하지 않으며 개발 도구 업데이트·호환성 검토는 남은 위험입니다.
 
 ## 잠재 버그와 리뷰 포인트
 
-- 우선 검토: 개발 의존성 advisory와 ESLint 지원 상태. 임의 major override 대신 upstream 수정·호환성 검증이 필요하다.
-- `next.config.ts`: Turbopack 전용 loader이므로 Webpack 전환 시 설정 재검토가 필요하며 현재 미검증이다.
-- `.npmrc`: `/tmp` 캐시는 Linux 클라우드에 맞춘 값이다. 다른 OS는 README의 캐시 override 사용.
-- `tsconfig.json`: `skipLibCheck`는 의존성 선언 파일 내부 검사를 생략한다. 자체 코드 strict 검사는 수행했다.
-- 브라우저 검증은 Chromium의 두 viewport만 대상으로 했다. 다른 브라우저, 전체 접근성, 장기 운영 성능·배포 동작은 확인하지 않았다.
-- 데이터·인증 기능이 없는 개발 기반이며 공개 서비스 사용 준비 완료를 의미하지 않는다. Story 1.2는 별도 승인을 기다린다.
+- 우선 검토: 개발 의존성 advisory와 ESLint 지원 상태. 임의 major override 대신 upstream 수정·호환성 검증이 필요합니다.
+- `next.config.ts`: Turbopack 전용 loader이므로 Webpack 전환 시 설정 재검토가 필요하며 현재 미검증입니다.
+- `.npmrc`: `/tmp` 캐시는 Linux 클라우드에 맞춘 값입니다. 다른 OS는 README의 캐시 override 사용.
+- `tsconfig.json`: `skipLibCheck`는 의존성 선언 파일 내부 검사를 생략합니다. 자체 코드 strict 검사는 수행했습니다.
+- 브라우저 검증은 Chromium의 두 viewport만 대상으로 했습니다. 다른 브라우저, 전체 접근성, 장기 운영 성능·배포 동작은 확인하지 않았습니다.
+- 데이터·인증 기능이 없는 개발 기반이며 공개 서비스 사용 준비 완료를 의미하지 않습니다. Story 1.2는 별도 승인을 기다립니다.
