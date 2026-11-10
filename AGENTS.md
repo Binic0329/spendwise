@@ -10,3 +10,5 @@
 ## Documentation style
 
 - Write Korean reports and documentation in polite formal language (존댓말, 합니다체). Apply this style to explanations, instructions, and review questions while preserving code examples and technical facts.
+- Provide one readable PDF combining code review and learning reports at Story completion; retain both Markdown source reports. Use main explanation, plain-language commentary, and project-specific examples. Keep PDF summaries concise and omit commit/PR identifiers and internal machine paths.
+- Never include secret values, connection strings, or user home paths in reports; redact sensitive log excerpts. Separate current verified results from historical or user-reported results.

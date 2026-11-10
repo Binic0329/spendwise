@@ -20,19 +20,21 @@ npm run dev
 ## 검사와 production 실행
 
 ```bash
+npm test
 npm run lint
 npm run typecheck
 npm run build
 npm run start
 ```
 
+- `test`: Vitest를 Node 환경에서 한 번 실행하고 종료합니다. `src/**/*.test.ts`를 탐색하며 테스트가 없으면 실패합니다. 정상·경계 입력을 확인하며 브라우저나 DB는 필요하지 않습니다.
 - `lint`: Next.js Core Web Vitals 및 TypeScript ESLint 규칙 검사.
 - `typecheck`: `next typegen`으로 라우트 타입을 생성한 뒤 `tsc --noEmit` 실행. build 전에도 실행할 수 있습니다.
 - `build`: production 최적화와 정적 페이지 생성. `start`는 완료된 build가 필요합니다.
 - `dev`: 수정 내용을 반영하는 개발 서버. `start`: 생성한 production 산출물을 실행하는 서버.
 - `next-env.d.ts`, `.next/`, `node_modules/`, `*.tsbuildinfo`는 생성 파일이며 커밋하지 않습니다.
 
-단위 테스트 runner와 저장소 E2E suite는 아직 없습니다. Vitest는 Story 1.2, Playwright는 Story 1.3에서 별도 승인 후 구성합니다. 현재 검증 결과와 임시 브라우저 확인 절차는 [Story 1.1 코드 리뷰](docs/stories/1.1/code-review.md)에 기록했습니다.
+Vitest 단위 테스트 기반을 구성했습니다. 현재 실제 페이지 제목을 만드는 `getProjectDisplayName`의 정상 입력과 경계 입력을 검사합니다. 개발 중 반복 실행하려면 `npm test -- --watch`를 사용할 수 있습니다. 브라우저 E2E suite는 아직 없으며 Playwright는 Story 1.3에서 별도 승인 후 구성합니다. Story 1.2의 구현·검증 결과는 [코드 리뷰](docs/stories/1.2/code-review.md)와 [학습 보고서](docs/stories/1.2/learning-report.md)를 참조합니다. Story 1.1 검증 결과와 임시 브라우저 확인 절차는 [Story 1.1 코드 리뷰](docs/stories/1.1/code-review.md)에 기록했습니다.
 
 ## 설정 참고
 
