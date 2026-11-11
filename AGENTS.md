@@ -1,14 +1,40 @@
-# Agent workflow
+# 작업 지침
 
-- Work on one explicitly approved Story at a time. Never start the next Story without explicit user approval.
-- Keep changes small and reviewable; use [the roadmap](docs/roadmap.md) for scope and acceptance criteria.
-- Run relevant tests. Document failures, limitations, and unrun checks.
-- Never commit secrets. Never deploy or change external resources without approval.
-- Complete every Story with two Korean reports: `docs/stories/<story-id>/code-review.md` and `docs/stories/<story-id>/learning-report.md` (e.g. `1.1`). Follow the respective [templates](docs/templates/).
-- Ensure reports match actual code and verified results, cite implementation files and relevant code, and distinguish verification from assumptions or untested behavior.
+## 승인과 범위
 
-## Documentation style
+- 대화에서 승인된 Story 하나만 수행합니다. 앞서 합의한 작업에 대한 “진행하자” 같은 응답도 승인으로 인정하며, 다음 Story는 별도 승인을 기다립니다.
+- 사용자가 요청한 문서 정비 등 Story 외 작업도 해당 범위에서 수행합니다. Story ID가 없다는 이유만으로 거부하지 않습니다.
+- 승인 범위가 불분명하면 채팅에서 확인합니다. 질문을 위해 외부 댓글이나 PR부터 만들지 않습니다.
+- [로드맵](docs/roadmap.md)의 수용 기준을 따르고 변경을 작게 유지합니다. 범위 밖 리팩터링이나 수용 기준 변경은 하지 않습니다. 해당 작업의 진행 상태는 갱신할 수 있습니다.
+- 이 파일과 작업 규칙은 사용자가 요청한 범위에서만 변경합니다. 비밀값을 커밋하지 않으며 배포·외부 리소스 변경은 승인이 필요합니다.
 
-- Write Korean reports and documentation in polite formal language (존댓말, 합니다체). Apply this style to explanations, instructions, and review questions while preserving code examples and technical facts.
-- Provide one readable PDF combining code review and learning reports at Story completion; retain both Markdown source reports. Use main explanation, plain-language commentary, and project-specific examples. Keep PDF summaries concise and omit commit/PR identifiers and internal machine paths.
-- Never include secret values, connection strings, or user home paths in reports; redact sensitive log excerpts. Separate current verified results from historical or user-reported results.
+## 실행 명령
+
+프로젝트 루트에서 실행합니다. Node·npm 버전 조건은 `package.json`과 `.nvmrc`, 설치 절차는 [README](README.md)를 따릅니다.
+
+| 목적 | 명령 |
+| --- | --- |
+| 잠금 파일 기반 설치 | `npm ci` |
+| 단위 테스트 · 한 번 실행 후 종료 | `npm test` |
+| 정적 검사 | `npm run lint` |
+| 타입 검사 | `npm run typecheck` |
+| Production build | `npm run build` |
+| Chromium 화면 검사 · build·서버 자동 실행 포함 | `npm run test:e2e` |
+| 개발 화면 실행 | `npm run dev` |
+
+- 코드 변경 시 관련 테스트와 lint·타입 검사·build를 실행합니다. 화면·E2E 관련 변경은 Chromium 검사도 수행하며, 설치·진단 절차는 README를 따릅니다. 문서만 변경하면 링크·diff 등 변경에 맞는 검사를 수행합니다.
+- 실패를 숨기거나 통과시키기 위해 검사·기준을 약화하지 않습니다. 원인과 영향을 확인하고 실제 결과·미실행 검사를 보고합니다. 필요한 승인을 확인할 수 없으면 의존 작업을 중단하고 채팅에서 설명합니다.
+
+## Git과 PR
+
+- Story 브랜치는 최신 `main`에서 `feat/story-<번호>`로 만듭니다. Story 외 작업은 목적에 맞는 이름을 사용합니다.
+- 커밋·푸시·PR 생성은 현재 요청과 대화에서 확인된 승인 범위에 따라 수행합니다. PR 생성 요청에는 필요한 브랜치 푸시가 포함됩니다. 이번 작업의 승인을 이후 작업의 자동 승인으로 확장하지 않습니다.
+- `main`에 직접 푸시하거나 force push하지 않습니다. PR 병합은 사용자가 명시적으로 요청한 경우에만 수행합니다.
+- 커밋은 `<type>: <summary>` 형식을 사용합니다. Story PR 제목에는 Story 번호와 최종 변경 내용을 명시합니다.
+- PR 본문에는 문제와 변경 결과, 범위, 실행한 검사와 결과, 미실행 항목, 남은 위험을 기록합니다. Story 작업은 확인된 승인 근거도 간단히 적되 대화 원문이나 개인정보는 옮기지 않습니다.
+- 검사가 실패하거나 필수 검증이 막힌 상태에서 PR 생성까지 승인됐다면 Draft로 생성하고 원인을 기록합니다. 정상 검증된 변경은 일반 PR로 생성할 수 있습니다.
+
+## 문서와 보고서
+
+- 한국어 문서는 존댓말로 작성합니다. Story 완료 시 코드 리뷰·학습 보고서 Markdown 2개와 두 내용을 합친 읽기용 PDF 1개를 제공합니다.
+- 보고서 작성 시 [작성 지침](docs/templates/README.md)과 해당 템플릿을 따릅니다. 검증 결과의 정확성·민감정보 제외·독립 리뷰 구분도 이 지침을 따릅니다.
