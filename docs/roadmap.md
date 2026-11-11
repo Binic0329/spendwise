@@ -11,7 +11,7 @@
 - 금액은 양의 정수 원 단위로 저장하고 수입/지출 유형으로 구분합니다. 거래일은 달력 날짜로 취급하며 저장·조회 시 날짜 경계를 일관되게 처리합니다. 구체적인 모델은 해당 Story 승인 시 확정합니다.
 - 5 Epics, 13 Stories를 순서대로 검토합니다. 각 Story는 별도 승인·구현·검증·리뷰 단위입니다. 승인된 Story의 필수 범위만 수행하고, 다음 Story는 명시적 승인을 기다립니다.
 - **첫 구현 작업: Story 1.1. 현재 상태: 구현·로컬 검증 및 main 병합 완료.** 결과는 [코드 리뷰](stories/1.1/code-review.md)와 [학습 보고서](stories/1.1/learning-report.md)를 참조합니다.
-- Story 1.2는 구현·로컬 검증 완료 및 리뷰 대기 상태이며, Story 1.3 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
+- Story 1.2는 구현·검증 및 main 병합 완료입니다. Story 1.3은 구현·로컬 검증 완료 및 리뷰 대기 상태이며, Story 2.1 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
 
 ## Epic 1 — 개발 기반과 검증 도구 (3 Stories)
 
@@ -25,7 +25,7 @@
 - 선행: 없음. **사용자 승인으로 구현 및 main 병합 완료.**
 
 ### Story 1.2 — Vitest 단위 테스트 기반
-- 상태: 구현·로컬 검증 완료, 리뷰 대기. [코드 리뷰](stories/1.2/code-review.md)와 [학습 보고서](stories/1.2/learning-report.md)를 참조합니다.
+- 상태: 구현·검증 및 main 병합 완료. [코드 리뷰](stories/1.2/code-review.md)와 [학습 보고서](stories/1.2/learning-report.md)를 참조합니다.
 - 목표: UI나 DB 없이 재현 가능한 단위 테스트 실행 경로를 만듭니다.
 - Acceptance criteria:
   - Vitest 설정과 비대화형 실행 명령을 제공합니다.
@@ -35,6 +35,7 @@
 - 선행: 1.1.
 
 ### Story 1.3 — Playwright 화면 smoke test
+- 상태: 구현·로컬 검증 완료, 리뷰 대기. 시스템 Chromium에서 검사했으며 전용 브라우저 다운로드는 환경 정책으로 차단됐습니다. [코드 리뷰](stories/1.3/code-review.md)와 [학습 보고서](stories/1.3/learning-report.md)를 참조합니다.
 - 목표: 브라우저에서 기본 페이지가 정상 표시되는지 자동 검증합니다.
 - Acceptance criteria:
   - Chromium에서 기본 페이지의 제목과 주요 콘텐츠를 확인하는 Playwright 테스트가 통과합니다.
