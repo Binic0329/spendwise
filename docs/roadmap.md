@@ -9,11 +9,11 @@
 - 예정 스택: Next.js + TypeScript, PostgreSQL + Prisma, Tailwind CSS, Vitest + Playwright, GitHub Actions, Vercel.
 - 초기 범위 가정: 로컬 단일 사용자, 수동 거래 입력, KRW 단일 통화, 수입·지출 및 기본 분석. 인증, 은행 연동, 다중 통화, AI 추천은 범위 밖입니다.
 - 금액은 양의 정수 원 단위로 저장하고 수입/지출 유형으로 구분합니다. 거래일은 달력 날짜로 취급하며 저장·조회 시 날짜 경계를 일관되게 처리합니다. 구체적인 모델은 해당 Story 승인 시 확정합니다.
-- 5 Epics, 13 Stories를 순서대로 검토합니다. 각 Story는 별도 승인·구현·검증·리뷰 단위입니다. 승인된 Story의 필수 범위만 수행하고, 다음 Story는 명시적 승인을 기다립니다.
+- 5 Epics, 14 Stories를 순서대로 검토합니다. 각 Story는 별도 승인·구현·검증·리뷰 단위입니다. 승인된 Story의 필수 범위만 수행하고, 다음 Story는 명시적 승인을 기다립니다.
 - **첫 구현 작업: Story 1.1. 현재 상태: 구현·로컬 검증 및 main 병합 완료.** 결과는 [코드 리뷰](stories/1.1/code-review.md)와 [학습 보고서](stories/1.1/learning-report.md)를 참조합니다.
-- Story 1.2는 구현·검증 및 main 병합 완료입니다. Story 1.3은 구현·로컬 검증 완료 및 리뷰 대기 상태이며, Story 2.1 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
+- Story 1.2는 구현·검증 및 main 병합 완료입니다. Story 1.3은 구현·검증 및 main 병합 완료입니다. Story 1.4는 구현·로컬 검증 완료이며 원격 실행은 미검증이고 필수 검사 정책은 미적용 상태입니다. Story 2.1 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
 
-## Epic 1 — 개발 기반과 검증 도구 (3 Stories)
+## Epic 1 — 개발 기반과 검증 도구 (4 Stories)
 
 ### Story 1.1 — Next.js 프로젝트 기반 구성
 - 목표: TypeScript와 Tailwind CSS를 사용하는 최소 Next.js 앱의 로컬 개발 기반을 만듭니다.
@@ -35,7 +35,7 @@
 - 선행: 1.1.
 
 ### Story 1.3 — Playwright 화면 smoke test
-- 상태: 구현·로컬 검증 완료, 리뷰 대기. 시스템 Chromium에서 검사했으며 전용 브라우저 다운로드는 환경 정책으로 차단됐습니다. [코드 리뷰](stories/1.3/code-review.md)와 [학습 보고서](stories/1.3/learning-report.md)를 참조합니다.
+- 상태: 구현·검증 및 main 병합 완료. 시스템 Chromium에서 검사했으며 전용 브라우저 다운로드는 환경 정책으로 차단됐습니다. [코드 리뷰](stories/1.3/code-review.md)와 [학습 보고서](stories/1.3/learning-report.md)를 참조합니다.
 - 목표: 브라우저에서 기본 페이지가 정상 표시되는지 자동 검증합니다.
 - Acceptance criteria:
   - Chromium에서 기본 페이지의 제목과 주요 콘텐츠를 확인하는 Playwright 테스트가 통과합니다.
@@ -44,6 +44,19 @@
 - 학습 목표: E2E 테스트, locator, webServer 수명주기, 단위 테스트와의 역할 분담.
 - 선행: 1.1. 권장 순서: 1.2 이후.
 
+### Story 1.4 — GitHub Actions 최소 CI 구성
+- 상태: 구현·로컬 검증 완료, 원격 실행 미검증·필수 검사 정책 미적용. [코드 리뷰](stories/1.4/code-review.md)와 [학습 보고서](stories/1.4/learning-report.md)를 참조합니다.
+- 목표: PR마다 기본 품질 검사를 자동 실행하는 workflow를 구성합니다.
+- Acceptance criteria:
+  - `main` 대상 PR과 `main` push에서 `npm ci` → lint → TypeScript 검사 → 단위 테스트 → build를 순서대로 실행합니다. `main` push 실행은 병합 후 상태 배지와 기본 브랜치 검증을 위한 것입니다.
+  - `.nvmrc`, `package.json`의 Node·npm 버전 조건과 lockfile을 사용합니다. 실패를 무시하거나 후속 단계를 강제로 성공시키지 않습니다.
+  - workflow 문법과 동일 검사 명령을 로컬에서 검증하고, 원격 실행을 확인하지 못하면 미검증으로 표시합니다.
+  - README에 CI 상태 배지, 동일 로컬 명령, 실패 로그 확인과 필수 검사 설정 절차를 기록합니다.
+  - 필수 검사 정책의 조회 결과·적용 여부를 기록합니다. 미적용을 병합 차단 완료로 표현하지 않으며 저장소 설정 변경은 별도 승인 대상으로 둡니다.
+  - Playwright·DB 서비스·배포·패키지 캐시 최적화는 제외합니다. DB 통합 테스트가 생기는 Story 2.1~2.2에서 필요한 CI 서비스도 함께 추가하며 5.1까지 미루지 않습니다.
+- 학습 목표: workflow·job·step, 이벤트 필터, 종료 코드와 실패 전파, 자동 검사와 병합 보호의 차이.
+- 선행: 1.3.
+
 ## Epic 2 — 데이터 모델과 거래 생성 (3 Stories)
 
 ### Story 2.1 — PostgreSQL·Prisma 모델 구성
@@ -51,9 +64,10 @@
 - Acceptance criteria:
   - 거래 식별자, 수입/지출 유형, 양의 정수 금액, 거래일, 고정 category, 선택 메모 및 생성 시각을 모델링합니다.
   - migration을 빈 로컬 DB에 적용하고 Prisma로 저장·조회한 결과를 검증합니다.
-  - 로컬 DB 시작·초기화 절차와 값 없는 환경 변수 예제를 제공합니다. 비밀값은 커밋하지 않습니다.
+  - 클라우드·로컬에서 테스트할 PostgreSQL의 실행·초기화 방식과 테스트 DB 분리, 환경변수 주입 절차를 정하고 값 없는 예제를 제공합니다. 접속 문자열·비밀값은 커밋하지 않습니다.
+  - DB 통합 테스트를 도입하는 시점에 CI의 PostgreSQL service·migration·테스트 단계를 함께 구성합니다.
 - 학습 목표: 관계형 스키마, Prisma Client, migration, 환경 변수와 연결 관리.
-- 선행: 1.2.
+- 선행: 1.4.
 
 ### Story 2.2 — 거래 생성 서버 경로와 검증
 - 목표: UI와 독립적으로 거래 한 건을 안전하게 저장합니다.
@@ -80,7 +94,7 @@
 - Acceptance criteria:
   - 월을 선택하면 해당 월의 거래만 거래일 내림차순으로 표시하고 동률 정렬 기준을 고정합니다.
   - 금액·유형·category를 표시하고 빈 결과와 조회 실패를 처리합니다.
-  - 월 시작·종료 경계와 월 변경 동작을 검증합니다. 검색·페이지네이션은 포함하지 않습니다.
+  - 월 시작·종료 경계와 월 변경 동작을 검증합니다. 날짜만 있는 거래일이 시간대 변환으로 달라지지 않도록 입력일과 조회·표시일 일치 사례도 검사합니다. 검색·페이지네이션은 포함하지 않습니다.
 - 학습 목표: 날짜 범위 쿼리, 정렬, 서버 데이터 조회와 표시 형식.
 - 선행: 2.3.
 
@@ -124,15 +138,15 @@
 
 ## Epic 5 — CI와 배포 준비 (2 Stories)
 
-### Story 5.1 — GitHub Actions 검증 파이프라인
-- 목표: PR에서 로컬과 동일한 품질 검사를 재현할 workflow 파일을 작성합니다.
+### Story 5.1 — CI 검증 파이프라인 확장·정비
+- 목표: Story 1.4와 이후 기능에서 확장한 CI를 전체 품질 검사 파이프라인으로 정비합니다.
 - Acceptance criteria:
-  - lockfile 기반 설치, lint, TypeScript 검사, Vitest, build, Playwright 실행 단계를 구성합니다.
-  - DB 통합 테스트에 격리된 PostgreSQL service와 migration 단계를 사용합니다.
-  - 동일 명령을 로컬에서 실행하고 실패 진단용 artifact 정책을 문서화합니다. 원격 실행을 확인하지 못하면 미검증으로 표시합니다.
-  - 저장소 설정·Secrets·branch protection 변경과 원격 실행 유발은 별도 승인 대상으로 남깁니다.
-- 학습 목표: CI 재현성, service container, 의존성 캐시, 실패 artifact.
-- 선행: 4.2.
+  - 기본 lint·TypeScript·단위 테스트·build에 Playwright 검사를 연결하고 전체 실행 흐름을 확인합니다.
+  - Story 2.1~2.2에서 이미 추가한 격리 PostgreSQL service·migration·DB 통합 테스트를 점검합니다. DB 자동 검사의 최초 도입을 이 Story까지 미루지 않습니다.
+  - 실패 진단용 artifact 보존과 필요한 의존성 캐시·병렬화 정책을 검토하고 이유를 문서화합니다.
+  - 동일 명령을 로컬에서 검증하고, 원격 실행·저장소 보호 정책의 확인 여부를 구분합니다. 설정·Secrets 변경이나 승인되지 않은 외부 실행은 수행하지 않습니다.
+- 학습 목표: CI 확장, service container, 실패 artifact, 실행 비용과 최적화의 균형.
+- 선행: 4.2. 기본 CI는 1.4부터 사용합니다.
 
 ### Story 5.2 — Vercel 배포 준비와 운영 절차
 - 목표: 실제 배포 없이 Vercel 운영에 필요한 절차와 설정 요구사항을 정리합니다.

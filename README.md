@@ -1,5 +1,7 @@
 # Spendwise
 
+[![CI](https://github.com/Binic0329/spendwise/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Binic0329/spendwise/actions/workflows/ci.yml)
+
 개인 재무 기록·분석을 통해 autonomous AI development와 기술 학습을 실험하는 프로젝트입니다. 현재 최소 페이지, 단위 테스트와 Chromium 화면 검사 기반을 구성했습니다.
 
 ## 개발 환경
@@ -35,6 +37,52 @@ npm run start
 - `next-env.d.ts`, `.next/`, `node_modules/`, `*.tsbuildinfo`는 생성 파일이며 커밋하지 않습니다.
 
 Vitest 단위 테스트 기반을 구성했습니다. 현재 실제 페이지 제목을 만드는 `getProjectDisplayName`의 정상 입력과 경계 입력을 검사합니다. 개발 중 반복 실행하려면 `npm test -- --watch`를 사용할 수 있습니다. Playwright의 Chromium smoke test도 구성했으며 실행 절차는 아래를 참조합니다. Story 1.2의 구현·검증 결과는 [코드 리뷰](docs/stories/1.2/code-review.md)와 [학습 보고서](docs/stories/1.2/learning-report.md)를 참조합니다. Story 1.1 검증 결과와 임시 브라우저 확인 절차는 [Story 1.1 코드 리뷰](docs/stories/1.1/code-review.md)에 기록했습니다.
+
+## GitHub Actions 최소 CI · Story 1.4
+
+`.github/workflows/ci.yml`은 `main` 대상 PR과 `main` push에서 `quality` job을 실행합니다. 병합 후에도 기본 브랜치 상태를 검사하도록 두 이벤트를 사용합니다. PR에는 경로 필터가 없어 문서만 바뀌어도 같은 검사를 수행합니다.
+
+1. 저장소 코드를 checkout합니다. 공식 Actions는 확인한 commit SHA에 고정합니다.
+2. `.nvmrc`의 Node.js와 npm 11.9.0을 준비하고 실제 버전을 로그에 출력합니다.
+3. 아래 명령을 단계별로 실행합니다. 기본 성공 조건을 사용하므로 한 단계가 실패하면 후속 일반 단계는 건너뛰고 job이 실패합니다.
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+로컬에서도 프로젝트 루트에서 위 순서대로 실행할 수 있습니다. CMD·PowerShell에서는 단계가 실패하면 다음 명령으로 넘어가지 말고 원인을 확인합니다. PowerShell의 스크립트 정책에 막히면 `npm.cmd`를 사용합니다. CI의 npm 버전은 `package.json`의 `packageManager`와 함께 유지보수합니다.
+
+CI는 `ubuntu-24.04` runner에서 한 job으로 실행하며 제한 시간은 15분입니다. 저장소 읽기 권한만 사용하고 checkout 인증정보를 후속 명령에 남기지 않습니다. 전용 패키지 캐시 복원·저장은 비활성화했습니다. 앱 기능·의존성·버전 조건은 변경하지 않았습니다.
+
+### 결과와 실패 로그 확인
+
+- GitHub의 PR **Checks** 또는 **Actions → CI → 실행 내역 → quality**에서 단계별 결과와 로그를 확인합니다. 실패한 단계의 오류부터 확인하고, 실행되지 않은 단계를 통과로 세지 않습니다.
+- 위 배지는 `main` 실행 상태를 가리킵니다. workflow가 아직 원격에 반영되지 않았거나 최초 실행 전에는 배지가 없거나 unknown일 수 있으며 성공으로 해석하지 않습니다. 비공개 저장소의 배지·로그는 접근 권한이 필요할 수 있습니다. 작업 브랜치 PR의 결과는 해당 PR에서 확인합니다.
+- 현재 수행한 것은 workflow 정적 검사와 로컬의 동일 품질 명령 검증입니다. GitHub runner에서 실행·통과한 것은 아직 확인하지 않았습니다. 커밋·푸시·PR 생성 승인을 받으면 첫 원격 실행 결과를 따로 확인해야 합니다.
+
+### 자동 검사와 병합 보호는 다릅니다
+
+**현재 조회 시점의 `main`은 보호 비활성·필수 검사 목록 비어 있음 상태입니다. 설정은 변경하지 않았습니다.** Workflow만 추가한다고 실패한 PR의 병합 버튼이 자동으로 막히지는 않습니다.
+
+병합 차단을 적용하려면 저장소 관리자가 다음을 확인해야 합니다.
+
+1. 첫 CI 실행이 성공했는지 확인하고, 실제 check 이름 `quality`를 확인합니다. 화면에서는 workflow 이름과 함께 표시될 수 있습니다.
+2. 저장소 Settings의 Rulesets 또는 Branch protection에서 `main` 대상 규칙과 필수 상태 검사를 설정합니다. 비공개 저장소는 플랜·권한에 따라 적용 가능 여부가 달라질 수 있습니다.
+3. `quality`를 필수 검사로 지정하고 적용 대상·우회 권한을 확인합니다. 이후 승인된 검증용 PR 등으로 실패 시 차단·성공 시 허용이 실제로 동작하는지 별도로 확인합니다.
+
+이 작업은 별도 승인 또는 사용자 직접 설정 범위입니다. 미적용·적용 불가이면 그 상태를 명시하고 병합 차단 완료로 기록하지 않습니다. 참고: [GitHub의 보호 브랜치 안내](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+### 이번 CI에 포함하지 않는 것
+
+- Playwright·브라우저 설치, DB 서비스·migration, 배포·Secrets 등록은 실행하지 않습니다.
+- DB 통합 테스트를 도입하는 Story 2.1~2.2에서 필요한 PostgreSQL 준비와 검사를 CI에도 추가합니다. 5.1까지 미루지 않습니다. 5.1은 전체 CI·Playwright·진단 자료·캐시 등의 확장·정비 작업입니다.
+- `npm audit`은 현재 필수 게이트가 아닙니다. 기존 개발 의존성 경고를 해소한 것은 아니며, audit 정책은 별도 보안·호환성 검토 대상입니다. `npm ci`가 수행하는 audit 안내와 독립적인 audit 실패 게이트는 구분합니다.
+
+구현·검증 근거는 [코드 리뷰](docs/stories/1.4/code-review.md)와 [학습 보고서](docs/stories/1.4/learning-report.md)에 기록합니다.
 
 ## Chromium 화면 검사 · Story 1.3
 
