@@ -2,7 +2,7 @@
 
 ## 무엇을 준비하나요?
 
-거래 데이터를 담을 개발 DB와 자동 검증에 사용할 테스트 DB를 따로 실행합니다. 기본 화면은 DB 없이 볼 수 있으며, 아직 거래 입력 API·화면은 없습니다.
+거래 데이터를 담을 개발 DB와 자동 검증에 사용할 테스트 DB를 따로 실행합니다. 기본 화면은 DB 없이 볼 수 있으며, 거래 생성 API는 Story 2.2에서 추가했습니다. 입력 화면은 아직 없으며 [API 계약](api/transactions.md)을 참조합니다.
 
 - PostgreSQL 17, Prisma 7.10.1, Node·npm은 프로젝트 버전 조건을 사용합니다.
 - Docker Engine와 Compose가 필요합니다. Windows에서는 Linux 컨테이너를 실행하는 Docker Desktop을 사용할 수 있습니다. Docker를 쓰지 않는다면 PostgreSQL 17을 직접 설치하고 같은 DB·계정을 별도로 준비합니다. 직접 설치 경로는 이번 클라우드 검증 대상이 아닙니다.
@@ -32,7 +32,7 @@ npm run test:db
 | 이름 | 용도 |
 | --- | --- |
 | `POSTGRES_PASSWORD` | 로컬 Compose의 두 PostgreSQL 서버에 사용할 개발 전용 비밀번호입니다. |
-| `DATABASE_URL` | 개발 DB migration에 사용합니다. 앱 서버 경로 연결은 Story 2.2에서 추가합니다. |
+| `DATABASE_URL` | 개발 DB migration과 거래 생성 API 연결에 사용합니다. |
 | `TEST_DATABASE_URL` | 테스트 DB 전용 주소입니다. 테스트 도구는 loopback·정확한 DB 이름·URL 옵션 부재를 검사합니다. |
 
 테스트 도구가 주소를 제한해도 같은 서버에서 DB를 잘못 만들어 둔 경우까지 보호하지는 못합니다. `spendwise_test`에는 실제 자료를 넣지 않습니다. 운영·외부 DB 주소를 사용하지 않습니다. 로컬 환경에서는 개발·테스트 컨테이너가 별도 저장 공간을 사용합니다.
@@ -44,9 +44,9 @@ npm run test:db
 - 식별자는 Prisma가 UUID를 생성합니다. SQL로 직접 삽입할 때는 ID도 지정해야 합니다.
 - 유형은 INCOME·EXPENSE, 카테고리는 FOOD·TRANSPORT·HOUSING·SHOPPING·HEALTH·LEISURE·SALARY·OTHER의 고정 목록입니다. 유형별 카테고리 조합 제한은 아직 없습니다.
 - 금액은 양의 정수 원 단위이며 PostgreSQL INTEGER 범위인 1~2,147,483,647원입니다. 0·음수는 SQL CHECK 제약으로도 거절합니다. 합계 처리와 더 큰 금액 지원은 해당 기능에서 검토합니다.
-- 거래일은 PostgreSQL DATE입니다. Prisma에서는 UTC 자정의 Date로 전달·조회하고, 달력 날짜를 로컬 시간대로 변환하지 않습니다. 브라우저 입력 문자열 검증·변환은 Story 2.2 이후 범위입니다.
+- 거래일은 PostgreSQL DATE입니다. Prisma에서는 UTC 자정의 Date로 전달·조회하고, 달력 날짜를 로컬 시간대로 변환하지 않습니다. API 날짜 문자열 검증·변환은 Story 2.2에서 구현했습니다. 브라우저 입력·표시는 후속 범위입니다.
 - 생성 시각은 시간대를 포함한 시각이며 DB 기본값을 사용합니다. 거래일과 의미가 다릅니다. 메모는 생략할 수 있습니다.
-- 서버 입력 검증·HTTP 오류 응답은 Story 2.2에서 구현합니다. DB 제약만으로 친절한 사용자 오류 응답까지 제공하지는 않습니다.
+- 서버 입력 검증·HTTP 오류 응답은 Story 2.2에서 구현했습니다. DB 제약만으로 친절한 사용자 오류 응답까지 제공하지는 않습니다.
 
 ## 반복 실행·중지·초기화
 

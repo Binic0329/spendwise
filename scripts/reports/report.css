@@ -1,0 +1,18 @@
+@page { size: A4; margin: 18mm 17mm; }
+* { box-sizing: border-box; }
+body { color: #17313e; font: 10.5pt/1.65 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; margin: 0; overflow-wrap: anywhere; }
+header { border-bottom: 2px solid #087e78; margin-bottom: 18px; }
+header span, .source { font-size: 9pt; }
+h1 { font-size: 21pt; line-height: 1.35; margin: 8px 0; }
+h2 { font-size: 14pt; color: #087e78; margin: 22px 0 10px; break-after: avoid; }
+p { margin: 8px 0; white-space: pre-wrap; orphans: 3; widows: 3; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 9.5pt; }
+th { background: #edf6f6; text-align: left; }
+th, td { padding: 7px; border-bottom: 1px solid #cddddd; vertical-align: top; }
+tr { break-inside: avoid; } thead { display: table-header-group; }
+.source { margin-top: 12px; break-after: avoid; font-weight: bold; }
+pre { border: 1px solid #087e78; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 9pt; line-height: 1.5; }
+code { font-family: 'DejaVu Sans Mono', 'Noto Sans Mono CJK KR', 'Malgun Gothic', monospace; font-variant-ligatures: none; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0; list-style: none; break-inside: avoid; }
+.flow li { flex: 1; min-width: 95px; border: 1px solid #087e78; border-radius: 5px; background: #edf6f6; padding: 9px; }
+.flow li:not(:last-child)::after { content: ' →'; color: #087e78; }

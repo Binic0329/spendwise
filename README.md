@@ -137,4 +137,4 @@ Story 1.3의 구현·검증 결과는 [코드 리뷰](docs/stories/1.3/code-revi
 - 클라우드 환경의 홈 디렉터리 쓰기 제한 때문에 `.npmrc`는 npm 캐시를 `/tmp/spendwise-npm-cache`에 둡니다. 캐시는 의존성의 원본이 아니며 삭제돼도 `npm ci`로 복구합니다. `/tmp`가 없는 OS에서는 `npm --cache <쓰기 가능한 경로> ci`로 재정의합니다.
 - 설치 시 공식 생성기가 선택한 ESLint 9의 지원 종료 경고가 있습니다. 현재 lint는 통과했으며, ESLint major 업그레이드는 호환성 검토가 필요합니다.
 
-작업 범위와 승인 절차는 [AGENTS.md](AGENTS.md), 향후 계획은 [로드맵](docs/roadmap.md)을 따릅니다. 거래 입력 API·화면과 실제 배포는 아직 구현하지 않았습니다.
+작업 범위와 승인 절차는 [AGENTS.md](AGENTS.md), 향후 계획은 [로드맵](docs/roadmap.md)을 따릅니다. 거래 생성 API는 Story 2.2에서 구현했으며 [요청·응답 계약](docs/api/transactions.md)을 참조합니다. 거래 입력 화면과 실제 배포는 아직 구현하지 않았습니다.

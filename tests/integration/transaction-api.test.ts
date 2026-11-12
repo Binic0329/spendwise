@@ -1,0 +1,38 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { POST } from "../../src/app/api/transactions/route";
+import { getDatabaseClient } from "../../src/lib/db";
+import { createTransactionHandler } from "../../src/lib/transactions/handler";
+import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+requireTestDatabaseUrl(process.env.DATABASE_URL);
+const db = getDatabaseClient();
+const memo = `story22-test-${randomUUID()}`;
+const input = { type: "EXPENSE", amount: 12000, date: "2026-11-01", category: "FOOD", memo };
+const request = (value: unknown) => new Request("http://localhost/api/transactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
+afterEach(async () => { await db.transaction.deleteMany({ where: { memo } }); });
+afterAll(async () => { await db.$disconnect(); });
+describe("real route and PostgreSQL", () => {
+  it.each(["EXPENSE", "INCOME"])("persists valid %s through the actual route", async type => {
+    const response = await POST(request({ ...input, type }));
+    expect(response.status).toBe(201);
+    const { data } = await response.json();
+    expect(data).toMatchObject({ ...input, type });
+    const saved = await db.transaction.findUniqueOrThrow({ where: { id: data.id } });
+    expect(saved).toMatchObject({ ...input, type, date: new Date("2026-11-01T00:00:00.000Z") });
+  });
+  it.each([{ amount: 0 }, { amount: "12000" }, { date: "2026-02-29" }, { category: "UNKNOWN" }, { type: "OTHER" }, { memo: "가".repeat(501) }, { id: randomUUID() }])("invalid input creates no row (%#)", async patch => {
+    const before = await db.transaction.count();
+    const response = await POST(request({ ...input, ...patch }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe("VALIDATION_ERROR");
+    expect(await db.transaction.count()).toBe(before);
+  });
+  it("hides a real DB constraint failure and leaves no row", async () => {
+    const before = await db.transaction.count();
+    const handler = createTransactionHandler(data => db.transaction.create({ data: { ...data, amount: 0 } }));
+    const response = await handler(request(input));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: { code: "INTERNAL_ERROR", message: "거래를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." } });
+    expect(await db.transaction.count()).toBe(before);
+  });
+});
