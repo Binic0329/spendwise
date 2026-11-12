@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum Category {
+  FOOD
+  TRANSPORT
+  HOUSING
+  SHOPPING
+  HEALTH
+  LEISURE
+  SALARY
+  OTHER
+}
+
+model Transaction {
+  id        String          @id @default(uuid()) @db.Uuid
+  type      TransactionType
+  amount    Int
+  date      DateTime        @db.Date
+  category  Category
+  memo      String?
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+}

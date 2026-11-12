@@ -14,7 +14,22 @@ jobs:
     name: quality
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: spendwise
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+          POSTGRES_DB: spendwise_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spendwise -d spendwise_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     env:
+      TEST_DATABASE_URL: postgresql://spendwise:${{ github.run_id }}@127.0.0.1:5432/spendwise_test
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout
@@ -45,6 +60,9 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Database migration and integration tests
+        run: npm run test:db
 
       - name: Build
         run: npm run build

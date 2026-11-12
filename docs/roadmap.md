@@ -11,7 +11,7 @@
 - 금액은 양의 정수 원 단위로 저장하고 수입/지출 유형으로 구분합니다. 거래일은 달력 날짜로 취급하며 저장·조회 시 날짜 경계를 일관되게 처리합니다. 구체적인 모델은 해당 Story 승인 시 확정합니다.
 - 5 Epics, 14 Stories를 순서대로 검토합니다. 각 Story는 별도 승인·구현·검증·리뷰 단위입니다. 승인된 Story의 필수 범위만 수행하고, 다음 Story는 명시적 승인을 기다립니다.
 - **첫 구현 작업: Story 1.1. 현재 상태: 구현·로컬 검증 및 main 병합 완료.** 결과는 [코드 리뷰](stories/1.1/code-review.md)와 [학습 보고서](stories/1.1/learning-report.md)를 참조합니다.
-- Story 1.2는 구현·검증 및 main 병합 완료입니다. Story 1.3은 구현·검증 및 main 병합 완료입니다. Story 1.4는 구현·로컬 검증 완료이며 원격 실행은 미검증이고 필수 검사 정책은 미적용 상태입니다. Story 2.1 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
+- Story 1.2는 구현·검증 및 main 병합 완료입니다. Story 1.3은 구현·검증 및 main 병합 완료입니다. Story 1.4는 구현·로컬 검증·PR 및 병합 후 main CI 성공 확인과 main 병합까지 완료했습니다. 사용자 제공 GitHub 화면에서는 main 보호 규칙이 저장됐으나 현재 비공개 저장소 플랜 제한으로 강제 적용되지 않습니다. Story 2.1은 구현·클라우드 로컬 검증 완료이며 커밋·푸시·원격 CI·병합은 아직 수행하지 않았습니다. Story 2.2 이후는 승인 대기 상태입니다. 선행 Story는 기술적 의존성일 뿐 자동 착수 조건이 아닙니다.
 
 ## Epic 1 — 개발 기반과 검증 도구 (4 Stories)
 
@@ -45,7 +45,7 @@
 - 선행: 1.1. 권장 순서: 1.2 이후.
 
 ### Story 1.4 — GitHub Actions 최소 CI 구성
-- 상태: 구현·로컬 검증 완료, 원격 실행 미검증·필수 검사 정책 미적용. [코드 리뷰](stories/1.4/code-review.md)와 [학습 보고서](stories/1.4/learning-report.md)를 참조합니다.
+- 상태: 구현·로컬 검증·PR 및 병합 후 main CI 성공 확인·main 병합 완료. 사용자 제공 화면 기준 보호 규칙은 저장됐으나 플랜 제한으로 강제 적용되지 않습니다. [코드 리뷰](stories/1.4/code-review.md)와 [학습 보고서](stories/1.4/learning-report.md)를 참조합니다.
 - 목표: PR마다 기본 품질 검사를 자동 실행하는 workflow를 구성합니다.
 - Acceptance criteria:
   - `main` 대상 PR과 `main` push에서 `npm ci` → lint → TypeScript 검사 → 단위 테스트 → build를 순서대로 실행합니다. `main` push 실행은 병합 후 상태 배지와 기본 브랜치 검증을 위한 것입니다.
@@ -60,6 +60,7 @@
 ## Epic 2 — 데이터 모델과 거래 생성 (3 Stories)
 
 ### Story 2.1 — PostgreSQL·Prisma 모델 구성
+- 상태: 사용자 승인으로 구현·클라우드 로컬 검증을 완료했습니다. 빈 개발·테스트 DB에 Prisma migration을 적용하고 단위 14건·DB 통합 9건, lint·타입 검사·build를 통과했습니다. 커밋·푸시·원격 CI·병합은 미수행입니다. [코드 리뷰](stories/2.1/code-review.md)와 [학습 보고서](stories/2.1/learning-report.md)를 참조합니다.
 - 목표: 로컬 DB와 최소 거래 모델을 연결합니다.
 - Acceptance criteria:
   - 거래 식별자, 수입/지출 유형, 양의 정수 금액, 거래일, 고정 category, 선택 메모 및 생성 시각을 모델링합니다.
