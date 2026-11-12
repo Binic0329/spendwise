@@ -45,3 +45,6 @@ next-env.d.ts
 # Database examples and generated Prisma Client
 !.env.example
 /src/generated/prisma/
+
+# Local report artifacts
+/.reports/
