@@ -39,7 +39,7 @@ export function renderReport(report, css) {
     if (b.type === 'flow') return `<ol class="flow">${b.steps.map(s => `<li>${escape(s)}</li>`).join('')}</ol>`;
     return `<table><thead><tr>${b.headers.map(h => `<th>${escape(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${escape(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   };
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${escape(report.title)}</title><style>${css}</style></head><body><header><span>Spendwise · Story ${escape(report.story)}</span><h1>${escape(report.title)}</h1><p>${escape(report.date)} · ${escape(report.status)}</p></header>${report.sections.map(s => `<section><h2>${escape(s.title)}</h2>${s.blocks.map(block).join('\n')}</section>`).join('\n')}</body></html>`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${escape(report.title)}</title><style>${css}</style></head><body><header><span>Spendwise · Story ${escape(report.story)}</span><h1>${escape(report.title)}</h1><p>${escape(report.date)} · ${escape(report.status)}</p></header>${report.sections.map(s => `<section class="${s.blocks.some(b => b.type === 'code') ? 'has-code' : ''}"><h2>${escape(s.title)}</h2>${s.blocks.map(block).join('\n')}</section>`).join('\n')}</body></html>`;
 }
 
 export function checkText(text) {
