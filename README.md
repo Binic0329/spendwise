@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Binic0329/spendwise/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Binic0329/spendwise/actions/workflows/ci.yml)
 
-개인 재무 기록·분석을 통해 autonomous AI development와 기술 학습을 실험하는 프로젝트입니다. 현재 최소 페이지, 단위 테스트와 Chromium 화면 검사 기반을 구성했습니다.
+개인 재무 기록·분석을 통해 autonomous AI development와 기술 학습을 실험하는 프로젝트입니다. 현재 최소 페이지, 단위 테스트·Chromium 화면 검사와 최소 CI 기반을 구성했습니다. Story 2.1에서 PostgreSQL·Prisma 기반을 추가했으며 절차는 [DB 개발 안내](docs/database.md)를 참조합니다.
 
 ## 개발 환경
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-개발 서버 기본 포트는 3000입니다. 브라우저에서 루트 페이지에 Spendwise 제목과 안내 문구가 표시되는지 확인합니다. 이 단계에는 DB나 환경 변수·API 키가 필요하지 않습니다.
+개발 서버 기본 포트는 3000입니다. 브라우저에서 루트 페이지에 Spendwise 제목과 안내 문구가 표시되는지 확인합니다. 현재 기본 화면만 실행할 때에는 DB 접속정보가 필요하지 않습니다. 의존성 설치 후 Prisma Client는 자동 생성합니다. DB 검증은 아래 별도 절차를 따릅니다.
 
 ## 검사와 production 실행
 
@@ -38,7 +38,7 @@ npm run start
 
 Vitest 단위 테스트 기반을 구성했습니다. 현재 실제 페이지 제목을 만드는 `getProjectDisplayName`의 정상 입력과 경계 입력을 검사합니다. 개발 중 반복 실행하려면 `npm test -- --watch`를 사용할 수 있습니다. Playwright의 Chromium smoke test도 구성했으며 실행 절차는 아래를 참조합니다. Story 1.2의 구현·검증 결과는 [코드 리뷰](docs/stories/1.2/code-review.md)와 [학습 보고서](docs/stories/1.2/learning-report.md)를 참조합니다. Story 1.1 검증 결과와 임시 브라우저 확인 절차는 [Story 1.1 코드 리뷰](docs/stories/1.1/code-review.md)에 기록했습니다.
 
-## GitHub Actions 최소 CI · Story 1.4
+## GitHub Actions CI · Story 1.4·2.1
 
 `.github/workflows/ci.yml`은 `main` 대상 PR과 `main` push에서 `quality` job을 실행합니다. 병합 후에도 기본 브랜치 상태를 검사하도록 두 이벤트를 사용합니다. PR에는 경로 필터가 없어 문서만 바뀌어도 같은 검사를 수행합니다.
 
@@ -51,22 +51,25 @@ npm ci
 npm run lint
 npm run typecheck
 npm test
+npm run test:db
 npm run build
 ```
 
+`test:db` 전에 [DB 개발 안내](docs/database.md)에 따라 테스트 DB와 환경변수를 준비합니다. `npm ci`는 Prisma Client를 자동 생성합니다.
+
 로컬에서도 프로젝트 루트에서 위 순서대로 실행할 수 있습니다. CMD·PowerShell에서는 단계가 실패하면 다음 명령으로 넘어가지 말고 원인을 확인합니다. PowerShell의 스크립트 정책에 막히면 `npm.cmd`를 사용합니다. CI의 npm 버전은 `package.json`의 `packageManager`와 함께 유지보수합니다.
 
-CI는 `ubuntu-24.04` runner에서 한 job으로 실행하며 제한 시간은 15분입니다. 저장소 읽기 권한만 사용하고 checkout 인증정보를 후속 명령에 남기지 않습니다. 전용 패키지 캐시 복원·저장은 비활성화했습니다. 앱 기능·의존성·버전 조건은 변경하지 않았습니다.
+CI는 `ubuntu-24.04` runner에서 한 job으로 실행하며 제한 시간은 15분입니다. 저장소 읽기 권한만 사용하고 checkout 인증정보를 후속 명령에 남기지 않습니다. 전용 패키지 캐시 복원·저장은 비활성화했습니다. Story 2.1의 DB 검사를 같은 job에 추가하며, 기존 화면 동작은 유지합니다.
 
 ### 결과와 실패 로그 확인
 
 - GitHub의 PR **Checks** 또는 **Actions → CI → 실행 내역 → quality**에서 단계별 결과와 로그를 확인합니다. 실패한 단계의 오류부터 확인하고, 실행되지 않은 단계를 통과로 세지 않습니다.
 - 위 배지는 `main` 실행 상태를 가리킵니다. workflow가 아직 원격에 반영되지 않았거나 최초 실행 전에는 배지가 없거나 unknown일 수 있으며 성공으로 해석하지 않습니다. 비공개 저장소의 배지·로그는 접근 권한이 필요할 수 있습니다. 작업 브랜치 PR의 결과는 해당 PR에서 확인합니다.
-- 현재 수행한 것은 workflow 정적 검사와 로컬의 동일 품질 명령 검증입니다. GitHub runner에서 실행·통과한 것은 아직 확인하지 않았습니다. 커밋·푸시·PR 생성 승인을 받으면 첫 원격 실행 결과를 따로 확인해야 합니다.
+- Story 1.4의 PR 및 병합 후 main 실행은 모든 단계 성공을 확인했습니다. Story 2.1의 PR에서도 PostgreSQL 서비스 준비·migration·DB 통합 테스트를 포함한 전체 quality 성공을 확인했습니다. 이후 변경은 해당 커밋의 실행 결과를 확인합니다.
 
 ### 자동 검사와 병합 보호는 다릅니다
 
-**현재 조회 시점의 `main`은 보호 비활성·필수 검사 목록 비어 있음 상태입니다. 설정은 변경하지 않았습니다.** Workflow만 추가한다고 실패한 PR의 병합 버튼이 자동으로 막히지는 않습니다.
+**사용자 제공 화면 기준 보호 규칙은 저장됐으나 비공개 저장소 플랜 제한으로 강제 적용되지 않습니다. 현재는 `quality` 성공을 직접 확인한 뒤 병합합니다.** Workflow만 추가한다고 실패한 PR의 병합 버튼이 자동으로 막히지는 않습니다.
 
 병합 차단을 적용하려면 저장소 관리자가 다음을 확인해야 합니다.
 
@@ -76,10 +79,11 @@ CI는 `ubuntu-24.04` runner에서 한 job으로 실행하며 제한 시간은 15
 
 이 작업은 별도 승인 또는 사용자 직접 설정 범위입니다. 미적용·적용 불가이면 그 상태를 명시하고 병합 차단 완료로 기록하지 않습니다. 참고: [GitHub의 보호 브랜치 안내](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
 
-### 이번 CI에 포함하지 않는 것
+### DB 검사 확장과 제외 범위
 
-- Playwright·브라우저 설치, DB 서비스·migration, 배포·Secrets 등록은 실행하지 않습니다.
-- DB 통합 테스트를 도입하는 Story 2.1~2.2에서 필요한 PostgreSQL 준비와 검사를 CI에도 추가합니다. 5.1까지 미루지 않습니다. 5.1은 전체 CI·Playwright·진단 자료·캐시 등의 확장·정비 작업입니다.
+- Story 2.1에서 테스트용 PostgreSQL service와 migration·DB 통합 테스트 단계를 추가합니다. CI의 DB는 실행별 임시 데이터이며 개발 DB와 분리됩니다.
+- Playwright·브라우저 설치, 배포·Secrets 등록은 실행하지 않습니다.
+- DB 통합 테스트와 PostgreSQL 준비는 Story 2.1에서 CI에 추가했으며 2.2의 서버 검증에서도 확장합니다. 5.1은 전체 CI·Playwright·진단 자료·캐시 등의 확장·정비 작업입니다.
 - `npm audit`은 현재 필수 게이트가 아닙니다. 기존 개발 의존성 경고를 해소한 것은 아니며, audit 정책은 별도 보안·호환성 검토 대상입니다. `npm ci`가 수행하는 audit 안내와 독립적인 audit 실패 게이트는 구분합니다.
 
 구현·검증 근거는 [코드 리뷰](docs/stories/1.4/code-review.md)와 [학습 보고서](docs/stories/1.4/learning-report.md)에 기록합니다.
@@ -133,4 +137,4 @@ Story 1.3의 구현·검증 결과는 [코드 리뷰](docs/stories/1.3/code-revi
 - 클라우드 환경의 홈 디렉터리 쓰기 제한 때문에 `.npmrc`는 npm 캐시를 `/tmp/spendwise-npm-cache`에 둡니다. 캐시는 의존성의 원본이 아니며 삭제돼도 `npm ci`로 복구합니다. `/tmp`가 없는 OS에서는 `npm --cache <쓰기 가능한 경로> ci`로 재정의합니다.
 - 설치 시 공식 생성기가 선택한 ESLint 9의 지원 종료 경고가 있습니다. 현재 lint는 통과했으며, ESLint major 업그레이드는 호환성 검토가 필요합니다.
 
-작업 범위와 승인 절차는 [AGENTS.md](AGENTS.md), 향후 계획은 [로드맵](docs/roadmap.md)을 따릅니다. 이번 Story에는 거래 기능, DB 연결, CI 및 배포 구성이 포함되지 않습니다.
+작업 범위와 승인 절차는 [AGENTS.md](AGENTS.md), 향후 계획은 [로드맵](docs/roadmap.md)을 따릅니다. 거래 입력 API·화면과 실제 배포는 아직 구현하지 않았습니다.
