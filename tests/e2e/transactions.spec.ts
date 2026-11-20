@@ -87,3 +87,17 @@ test("서버 오류를 표시하고 모든 입력값을 유지합니다", async 
   await expectRetainedSelections(page);
   await expect(page.getByRole("button", { name: "거래 저장" })).toBeEnabled();
 });
+
+test.describe("JavaScript가 꺼진 브라우저", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("브라우저 기본 제출로 거래 정보가 URL에 들어가지 않도록 폼을 비활성화합니다", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.locator("form")).toHaveAttribute("method", "post");
+    await expect(page.getByLabel("금액 (원)")).toBeDisabled();
+    await expect(page.getByLabel("메모 (선택)")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "거래 저장" })).toBeDisabled();
+    await expect(page.getByText("거래를 저장하려면 JavaScript가 필요합니다.")).toBeVisible();
+  });
+});

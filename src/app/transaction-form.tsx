@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Category, TransactionType } from "../generated/prisma/enums";
 import { validateTransaction } from "../lib/transactions/validation";
 
@@ -25,11 +25,16 @@ type Feedback =
 const inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 aria-invalid:border-red-600";
 const saveError = "거래를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
+// Keep the server-rendered form disabled until React can handle submissions.
+const subscribeToHydration = () => () => {};
+
 export function TransactionForm() {
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [values, setValues] = useState(initialValues);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
+  const disabled = !hydrated || pending;
 
   function fieldError(field: Field) {
     return feedback?.kind === "error" ? feedback.fields?.[field] : undefined;
@@ -64,7 +69,7 @@ export function TransactionForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (!hydrated || submitting.current) return;
 
     const amount = values.amount.trim();
     const payload = {
@@ -111,8 +116,11 @@ export function TransactionForm() {
   return (
     <section aria-labelledby="transaction-title" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
       <h2 id="transaction-title" className="text-xl font-bold">거래 입력</h2>
-      <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <fieldset disabled={pending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+      {!hydrated && (
+        <p className="mt-3 text-sm text-slate-600">거래를 저장하려면 JavaScript가 필요합니다.</p>
+      )}
+      <form method="post" noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="amount" className="font-medium">금액 (원)</label>
             <input {...inputProps("amount")} inputMode="numeric" required />
@@ -153,7 +161,7 @@ export function TransactionForm() {
         {feedback?.kind === "error" && (
           <p role="alert" className="text-sm font-medium text-red-700">{feedback.fields?._form ?? feedback.message}</p>
         )}
-        <button type="submit" disabled={pending} className="w-full rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
+        <button type="submit" disabled={disabled} className="w-full rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
           {pending ? "저장 중…" : "거래 저장"}
         </button>
       </form>
