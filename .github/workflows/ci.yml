@@ -45,7 +45,7 @@ jobs:
 
       - name: Set up npm
         run: |
-          npm install --global npm@11.9.0
+          npm install --global npm@12.2.3
           node --version
           npm --version
 

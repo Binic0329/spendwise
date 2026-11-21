@@ -6,7 +6,7 @@
 
 ## 개발 환경
 
-- Node.js **24.22.1** (`.nvmrc`), npm **11.9.0** (`packageManager`). `engines`와 `.npmrc`의 `engine-strict`로 지원 major 범위를 확인합니다.
+- Node.js **24.22.1** (`.nvmrc`), npm **12.2.3** (`packageManager`). `engines`와 `.npmrc`의 `engine-strict`로 지원 major 범위를 확인합니다.
 - Next.js 16.4.5 App Router, React 19.3.1, TypeScript 5, Tailwind CSS 4.
 - npm을 사용하며 `package-lock.json`을 커밋합니다. 재설치는 `npm ci`를 사용합니다.
 
@@ -43,7 +43,7 @@ Vitest 단위 테스트 기반을 구성했습니다. 현재 실제 페이지 �
 `.github/workflows/ci.yml`은 `main` 대상 PR과 `main` push에서 `quality` job을 실행합니다. 병합 후에도 기본 브랜치 상태를 검사하도록 두 이벤트를 사용합니다. PR에는 경로 필터가 없어 문서만 바뀌어도 같은 검사를 수행합니다.
 
 1. 저장소 코드를 checkout합니다. 공식 Actions는 확인한 commit SHA에 고정합니다.
-2. `.nvmrc`의 Node.js와 npm 11.9.0을 준비하고 실제 버전을 로그에 출력합니다.
+2. `.nvmrc`의 Node.js와 npm 12.2.3을 준비하고 실제 버전을 로그에 출력합니다.
 3. 아래 명령을 단계별로 실행합니다. 기본 성공 조건을 사용하므로 한 단계가 실패하면 후속 일반 단계는 건너뛰고 job이 실패합니다.
 
 ```bash
