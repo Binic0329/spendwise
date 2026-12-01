@@ -1,0 +1,93 @@
+import Form from "next/form";
+import Link from "next/link";
+import { getDatabaseClient } from "../../lib/db";
+import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
+import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
+
+const currency = new Intl.NumberFormat("ko-KR", {
+  style: "currency",
+  currency: "KRW",
+});
+
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string | string[] }>;
+}) {
+  const { month } = await searchParams;
+  const defaultMonth = currentMonthInKorea();
+  const selectedMonth = typeof month === "string" ? month : defaultMonth;
+  const range = Array.isArray(month) ? null : getMonthRange(selectedMonth);
+  let transactions: Awaited<ReturnType<typeof listMonthlyTransactions>> | undefined;
+  if (range) {
+    try {
+      transactions = await listMonthlyTransactions(getDatabaseClient(), range);
+    } catch {
+      // Keep connection and query details out of the response.
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+      <div className="mx-auto w-full max-w-xl space-y-6">
+        <header className="space-y-2">
+          <Link href="/" className="text-sm font-semibold text-emerald-800 underline underline-offset-4">거래 입력으로 돌아가기</Link>
+          <h1 className="text-3xl font-bold tracking-tight">월별 거래 목록</h1>
+        </header>
+
+        <section aria-label="월별 거래 조회" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+          <Form action="/transactions" prefetch={false} className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="month" className="block text-sm font-medium">조회 월</label>
+              <input
+                key={selectedMonth}
+                id="month"
+                name="month"
+                type="month"
+                required
+                autoComplete="off"
+                pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+                placeholder="YYYY-MM"
+                min="0001-01"
+                max="9999-12"
+                defaultValue={range ? selectedMonth : defaultMonth}
+                className="mt-1 block w-44 max-w-full rounded-lg border border-slate-300 px-3 py-2"
+              />
+            </div>
+            <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">조회</button>
+          </Form>
+
+          {!range ? (
+            <p role="alert" className="text-sm text-red-700">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
+          ) : !transactions ? (
+            <p role="alert" className="text-sm text-red-700">거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
+          ) : transactions.length === 0 ? (
+            <p className="text-sm text-slate-600">{selectedMonth}에 등록된 거래가 없습니다.</p>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <caption className="pb-2 text-left font-medium">{selectedMonth} 거래 내역</caption>
+              <thead className="border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th scope="col" className="py-2 pr-2">거래일</th>
+                  <th scope="col" className="py-2 pr-2">유형</th>
+                  <th scope="col" className="py-2 pr-2">카테고리</th>
+                  <th scope="col" className="py-2 text-right">금액</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {transactions.map(transaction => (
+                  <tr key={transaction.id}>
+                    <td className="whitespace-nowrap py-3 pr-2"><time dateTime={transaction.date}>{transaction.date}</time></td>
+                    <td className="py-3 pr-2">{typeLabels[transaction.type]}</td>
+                    <td className="py-3 pr-2">{categoryLabels[transaction.category]}</td>
+                    <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
