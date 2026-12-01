@@ -3,18 +3,7 @@
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Category, TransactionType } from "../generated/prisma/enums";
 import { validateTransaction } from "../lib/transactions/validation";
-
-const typeLabels = { INCOME: "수입", EXPENSE: "지출" } satisfies Record<TransactionType, string>;
-const categoryLabels = {
-  FOOD: "식비",
-  TRANSPORT: "교통",
-  HOUSING: "주거",
-  SHOPPING: "쇼핑",
-  HEALTH: "건강",
-  LEISURE: "여가",
-  SALARY: "급여",
-  OTHER: "기타",
-} satisfies Record<Category, string>;
+import { categoryLabels, typeLabels } from "../lib/transactions/labels";
 
 const initialValues = { amount: "", type: "", date: "", category: "", memo: "" };
 type Field = keyof typeof initialValues;

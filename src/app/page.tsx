@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { name as packageName } from "../../package.json";
 import { getProjectDisplayName } from "../lib/project-info";
 import { TransactionForm } from "./transaction-form";
@@ -11,6 +12,9 @@ export default function Home() {
           <h1 className="mt-1 text-4xl font-bold tracking-tight">{getProjectDisplayName(packageName)}</h1>
         </header>
         <TransactionForm />
+        <Link href="/transactions" prefetch={false} className="inline-block text-sm font-semibold text-emerald-800 underline underline-offset-4">
+          월별 거래 목록 보기
+        </Link>
       </div>
     </main>
   );

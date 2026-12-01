@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { createDatabaseClient } from "../../src/lib/db";
+import { getMonthRange, listMonthlyTransactions } from "../../src/lib/transactions/monthly";
 import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
 
 const db = createDatabaseClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
@@ -79,4 +80,31 @@ describe("PostgreSQL transaction model", () => {
     `).rejects.toMatchObject({ code: "P2010" });
     expect(await db.transaction.findUnique({ where: { id } })).toBeNull();
   });
+});
+
+it("lists only the selected month, preserving calendar dates and a stable order for ties", async () => {
+  const fixtures = [
+    { id: trackedId(), date: "2037-01-31", createdAt: "2037-02-03" },
+    { id: trackedId(), date: "2037-02-01", createdAt: "2037-03-01" },
+    { id: trackedId(), date: "2037-02-28", createdAt: "2037-03-01" },
+    { id: trackedId(), date: "2037-02-28", createdAt: "2037-03-02" },
+    { id: trackedId(), date: "2037-02-28", createdAt: "2037-03-02" },
+    { id: trackedId(), date: "2037-03-01", createdAt: "2037-03-02" },
+  ];
+  await db.transaction.createMany({
+    data: fixtures.map(({ id, date, createdAt }) => ({
+      ...sample, id, date: new Date(date), createdAt: new Date(createdAt),
+    })),
+  });
+
+  const range = getMonthRange("2037-02");
+  if (!range) throw new Error("Expected a valid month range.");
+  const rows = await listMonthlyTransactions(db, range);
+  expect(rows.map(row => row.id)).toEqual([
+    ...[fixtures[3].id, fixtures[4].id].sort().reverse(),
+    fixtures[2].id,
+    fixtures[1].id,
+  ]);
+  expect(rows.map(row => row.date)).toEqual(["2037-02-28", "2037-02-28", "2037-02-28", "2037-02-01"]);
+  expect(rows[0]).toMatchObject({ amount: sample.amount, type: sample.type, category: sample.category });
 });
