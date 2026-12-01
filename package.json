@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:db": "playwright test --config playwright.database.config.ts",
     "test:e2e:report": "playwright show-report --host 127.0.0.1",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
