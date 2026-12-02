@@ -19,7 +19,7 @@ Node.js는 [`.nvmrc`](../.nvmrc), npm은 [`package.json`](../package.json)의 `p
 
 ## GitHub Actions와 병합 보호
 
-[CI 워크플로](../.github/workflows/ci.yml)는 `main` 대상 PR과 `main`에 푸시된 변경에서 `quality` 작업을 실행합니다. Ubuntu 러너에서 `npm ci`, lint, 타입 검사, 단위 테스트, DB 통합 테스트, 빌드를 순서대로 실행합니다. DB 통합 테스트는 실행마다 별도의 PostgreSQL 서비스를 사용합니다. Playwright는 로컬에서 별도로 실행합니다.
+[CI 워크플로](../.github/workflows/ci.yml)는 `main` 대상 PR과 `main`에 푸시된 변경에서 `quality` 작업을 실행합니다. Ubuntu 러너에서 `npm ci`, lint, 타입 검사, 단위 테스트, DB 통합 테스트, 빌드를 순서대로 실행합니다. 이후 Playwright용 Chromium을 설치하고 `npm run test:e2e:db`로 실제 저장·조회 흐름을 검사합니다. 두 DB 검사는 같은 실행에서 마이그레이션을 적용한 격리 PostgreSQL 서비스를 사용합니다. 일반 화면 검사(`npm run test:e2e`)는 로컬에서 실행합니다.
 
 공식 Actions는 커밋 SHA로 고정하며 `contents: read` 권한을 사용합니다. Checkout 인증정보를 후속 단계에 남기지 않고, 작업 제한 시간은 15분입니다. 전용 npm 캐시는 비활성화되어 있습니다.
 
