@@ -66,3 +66,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npm exec -- playwright install --with-deps chromium
+
+      - name: Browser test with PostgreSQL
+        run: npm run test:e2e:db

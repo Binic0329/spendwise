@@ -38,7 +38,7 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL 17 · Prism
 2. 자동 테스트로 정해진 동작을 확인하고, 코드 리뷰로 테스트가 놓친 경우를 찾습니다. 거래 입력 화면 리뷰에서는 JavaScript가 실행되기 전 폼을 제출하면 거래 정보가 URL에 들어가는 문제를 발견해, 폼을 비활성화하고 회귀 테스트를 추가했습니다. [거래 입력 화면 PR](https://github.com/Binic0329/spendwise/pull/10)
 3. 코드 리뷰에는 변경과 검증 근거를, 학습 보고서에는 설계 판단과 배운 점을 기록합니다. [거래 API 코드 리뷰](docs/stories/2.2/code-review.md) · [거래 API 학습 보고서](docs/stories/2.2/learning-report.md)
 
-GitHub Actions는 PR과 `main`에서 lint, 타입 검사, 단위 테스트, PostgreSQL 통합 테스트, 빌드를 실행합니다. Actions 버전은 커밋 SHA로 고정하고 저장소 권한은 읽기로 제한합니다. [개발·검증 안내](docs/development.md)
+GitHub Actions는 PR과 `main`에서 lint, 타입 검사, 단위 테스트, PostgreSQL 통합 테스트, 빌드, 실제 DB 저장·조회 브라우저 테스트를 실행합니다. Actions 버전은 커밋 SHA로 고정하고 저장소 권한은 읽기로 제한합니다. [개발·검증 안내](docs/development.md)
 
 ## 빠른 시작
 
