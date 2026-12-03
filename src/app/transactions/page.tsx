@@ -84,7 +84,10 @@ export default async function TransactionsPage({
                       <td className="py-3 pr-2">{categoryLabels[transaction.category]}</td>
                       <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
                       <td className="whitespace-nowrap py-3 pl-2 text-right">
-                        <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="font-semibold text-emerald-800 underline underline-offset-4">수정</Link>
+                        <div className="flex justify-end gap-2">
+                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="font-semibold text-emerald-800 underline underline-offset-4">수정</Link>
+                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="font-semibold text-red-700 underline underline-offset-4">삭제</Link>
+                        </div>
                       </td>
                     </tr>
                   ))}
