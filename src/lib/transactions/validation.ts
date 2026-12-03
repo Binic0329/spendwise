@@ -10,6 +10,11 @@ export type CreateTransactionInput = {
 
 type Result = { ok: true; data: CreateTransactionInput } | { ok: false; fields: Record<string, string> };
 
+export function parseTransactionAmount(value: unknown) {
+  const amount = typeof value === "string" ? value.trim() : "";
+  return /^\d+$/.test(amount) ? Number(amount) : null;
+}
+
 export function validateTransaction(value: unknown): Result {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, fields: { _form: "거래 정보를 JSON 객체로 입력해 주세요." } };

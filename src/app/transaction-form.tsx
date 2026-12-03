@@ -1,17 +1,14 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Category, TransactionType } from "../generated/prisma/enums";
-import { validateTransaction } from "../lib/transactions/validation";
-import { categoryLabels, typeLabels } from "../lib/transactions/labels";
+import { parseTransactionAmount, validateTransaction } from "../lib/transactions/validation";
+import { TransactionFields, type TransactionField } from "./transaction-fields";
 
 const initialValues = { amount: "", type: "", date: "", category: "", memo: "" };
-type Field = keyof typeof initialValues;
 type Feedback =
   | { kind: "success"; message: string }
   | { kind: "error"; message: string; fields?: Record<string, string> };
 
-const inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 aria-invalid:border-red-600";
 const saveError = "거래를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 // Keep the server-rendered form disabled until React can handle submissions.
@@ -25,45 +22,23 @@ export function TransactionForm() {
   const submitting = useRef(false);
   const disabled = !hydrated || pending;
 
-  function fieldError(field: Field) {
-    return feedback?.kind === "error" ? feedback.fields?.[field] : undefined;
-  }
-
-  function inputProps(field: Field) {
-    const error = fieldError(field);
-    const description = [field === "memo" ? "memo-hint" : "", error ? `${field}-error` : ""].filter(Boolean).join(" ");
-    return {
-      id: field,
-      name: field,
-      className: inputClass,
-      value: values[field],
-      "aria-invalid": error ? true : undefined,
-      "aria-describedby": description || undefined,
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        setValues({ ...values, [field]: event.target.value });
-        if (feedback?.kind === "success") setFeedback(null);
-        if (error && feedback?.kind === "error") {
-          const fields = { ...feedback.fields };
-          delete fields[field];
-          setFeedback({ ...feedback, fields });
-        }
-      },
-    };
-  }
-
-  function renderError(field: Field) {
-    const error = fieldError(field);
-    return error && <p id={`${field}-error`} className="mt-1 text-sm text-red-700">{error}</p>;
+  function changeField(field: TransactionField, value: string) {
+    setValues({ ...values, [field]: value });
+    if (feedback?.kind === "success") setFeedback(null);
+    if (feedback?.kind === "error" && feedback.fields?.[field]) {
+      const fields = { ...feedback.fields };
+      delete fields[field];
+      setFeedback({ ...feedback, fields });
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hydrated || submitting.current) return;
 
-    const amount = values.amount.trim();
     const payload = {
       ...values,
-      amount: /^\d+$/.test(amount) ? Number(amount) : null,
+      amount: parseTransactionAmount(values.amount),
       memo: values.memo.trim(),
     };
     const validation = validateTransaction(payload);
@@ -109,40 +84,12 @@ export function TransactionForm() {
         <p className="mt-3 text-sm text-slate-600">거래를 저장하려면 JavaScript가 필요합니다.</p>
       )}
       <form method="post" noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="amount" className="font-medium">금액 (원)</label>
-            <input {...inputProps("amount")} inputMode="numeric" required />
-            {renderError("amount")}
-          </div>
-          <div>
-            <label htmlFor="type" className="font-medium">유형</label>
-            <select {...inputProps("type")} required>
-              <option value="">선택해 주세요</option>
-              {Object.values(TransactionType).map(type => <option key={type} value={type}>{typeLabels[type]}</option>)}
-            </select>
-            {renderError("type")}
-          </div>
-          <div>
-            <label htmlFor="date" className="font-medium">거래일</label>
-            <input {...inputProps("date")} type="date" required />
-            {renderError("date")}
-          </div>
-          <div>
-            <label htmlFor="category" className="font-medium">카테고리</label>
-            <select {...inputProps("category")} required>
-              <option value="">선택해 주세요</option>
-              {Object.values(Category).map(category => <option key={category} value={category}>{categoryLabels[category]}</option>)}
-            </select>
-            {renderError("category")}
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="memo" className="font-medium">메모 (선택)</label>
-            <textarea {...inputProps("memo")} rows={3} />
-            <p id="memo-hint" className="mt-1 text-sm text-slate-600">앞뒤 공백을 제외하고 최대 500자까지 입력할 수 있습니다.</p>
-            {renderError("memo")}
-          </div>
-        </fieldset>
+        <TransactionFields
+          values={values}
+          errors={feedback?.kind === "error" ? feedback.fields : undefined}
+          disabled={disabled}
+          onChange={changeField}
+        />
 
         <div role="status" className="text-sm font-medium text-emerald-800">
           {pending ? "거래를 저장하고 있습니다." : feedback?.kind === "success" ? feedback.message : null}
