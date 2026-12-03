@@ -64,27 +64,33 @@ export default async function TransactionsPage({
           ) : transactions.length === 0 ? (
             <p className="text-sm text-slate-600">{selectedMonth}에 등록된 거래가 없습니다.</p>
           ) : (
-            <table className="w-full text-left text-sm">
-              <caption className="pb-2 text-left font-medium">{selectedMonth} 거래 내역</caption>
-              <thead className="border-b border-slate-200 text-slate-600">
-                <tr>
-                  <th scope="col" className="py-2 pr-2">거래일</th>
-                  <th scope="col" className="py-2 pr-2">유형</th>
-                  <th scope="col" className="py-2 pr-2">카테고리</th>
-                  <th scope="col" className="py-2 text-right">금액</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions.map(transaction => (
-                  <tr key={transaction.id}>
-                    <td className="whitespace-nowrap py-3 pr-2"><time dateTime={transaction.date}>{transaction.date}</time></td>
-                    <td className="py-3 pr-2">{typeLabels[transaction.type]}</td>
-                    <td className="py-3 pr-2">{categoryLabels[transaction.category]}</td>
-                    <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="pb-2 text-left font-medium">{selectedMonth} 거래 내역</caption>
+                <thead className="border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th scope="col" className="py-2 pr-2">거래일</th>
+                    <th scope="col" className="py-2 pr-2">유형</th>
+                    <th scope="col" className="py-2 pr-2">카테고리</th>
+                    <th scope="col" className="py-2 text-right">금액</th>
+                    <th scope="col" className="py-2 pl-2 text-right">관리</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {transactions.map(transaction => (
+                    <tr key={transaction.id}>
+                      <td className="whitespace-nowrap py-3 pr-2"><time dateTime={transaction.date}>{transaction.date}</time></td>
+                      <td className="py-3 pr-2">{typeLabels[transaction.type]}</td>
+                      <td className="py-3 pr-2">{categoryLabels[transaction.category]}</td>
+                      <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
+                      <td className="whitespace-nowrap py-3 pl-2 text-right">
+                        <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="font-semibold text-emerald-800 underline underline-offset-4">수정</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>
