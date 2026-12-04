@@ -24,5 +24,5 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
-  webServer,
+  webServer: { ...webServer, env: { DATABASE_URL: "" } },
 });
