@@ -3,7 +3,9 @@ import Link from "next/link";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
+import { summarizeMonthlyTransactions } from "../../lib/transactions/monthly-summary";
 
+const won = new Intl.NumberFormat("ko-KR");
 const currency = new Intl.NumberFormat("ko-KR", {
   style: "currency",
   currency: "KRW",
@@ -26,6 +28,8 @@ export default async function TransactionsPage({
       // Keep connection and query details out of the response.
     }
   }
+
+  const summary = transactions && summarizeMonthlyTransactions(transactions);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
@@ -56,6 +60,24 @@ export default async function TransactionsPage({
             </div>
             <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">조회</button>
           </Form>
+
+          {summary && (
+            <section aria-labelledby="monthly-summary-title" className="space-y-2 rounded-lg bg-slate-50 p-4">
+              <h2 id="monthly-summary-title" className="font-semibold">월별 요약</h2>
+              <dl className="grid gap-3 sm:grid-cols-3">
+                {([
+                  ["수입 합계", summary.income],
+                  ["지출 합계", summary.expense],
+                  ["순액", summary.net],
+                ] as const).map(([label, amount]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-sm text-slate-600">{label}</dt>
+                    <dd className="break-words font-semibold tabular-nums">{won.format(amount)}원</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           {!range ? (
             <p role="alert" className="text-sm text-red-700">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>

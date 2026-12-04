@@ -1,0 +1,81 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+
+const month = "2094-02";
+const listPath = `/transactions?month=${month}`;
+const addedDate = `${month}-15`;
+
+async function expectSummary(page: Page, values: [string, string, string]) {
+  const summary = page.getByRole("region", { name: "월별 요약" });
+  await expect(summary.locator("dt")).toHaveText(["수입 합계", "지출 합계", "순액"]);
+  await expect(summary.locator("dd")).toHaveText(values);
+}
+
+test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 합계를 확인합니다", async ({ page }) => {
+  const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
+  const memo = `playwright-summary-${randomUUID()}`;
+  const fixtures = [
+    { id: randomUUID(), date: "2094-01-31", type: "INCOME", amount: 990000 },
+    { id: randomUUID(), date: "2094-02-01", type: "INCOME", amount: 70000 },
+    { id: randomUUID(), date: "2094-02-28", type: "EXPENSE", amount: 80000 },
+    { id: randomUUID(), date: "2094-03-01", type: "EXPENSE", amount: 880000 },
+  ];
+
+  await db.connect();
+  try {
+    expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe("spendwise_test");
+    try {
+      for (const { id, date, type, amount } of fixtures) {
+        await db.query(
+          `INSERT INTO "Transaction" (id, type, amount, date, category)
+           VALUES ($1::uuid, $2::"TransactionType", $3, $4::date, 'OTHER')`,
+          [id, type, amount, date],
+        );
+      }
+
+      await page.goto("/transactions?month=2094-04");
+      await expectSummary(page, ["0원", "0원", "0원"]);
+      await expect(page.getByText("2094-04에 등록된 거래가 없습니다.")).toBeVisible();
+
+      await page.getByLabel("조회 월").fill(month);
+      await page.getByRole("button", { name: "조회" }).click();
+      await expect(page).toHaveURL(listPath);
+      await expectSummary(page, ["70,000원", "80,000원", "-10,000원"]);
+
+      await page.getByRole("link", { name: "거래 입력으로 돌아가기" }).click();
+      await page.getByLabel("금액 (원)").fill("5000");
+      await page.getByLabel("유형").selectOption("EXPENSE");
+      await page.getByLabel("거래일").fill(addedDate);
+      await page.getByLabel("카테고리").selectOption("FOOD");
+      await page.getByLabel("메모 (선택)").fill(memo);
+      await page.getByRole("button", { name: "거래 저장" }).click();
+      await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");
+      // Reopen the previously viewed month through the in-app navigation.
+      await page.getByRole("link", { name: "월별 거래 목록 보기" }).click();
+      await page.getByLabel("조회 월").fill(month);
+      await page.getByRole("button", { name: "조회" }).click();
+      await expectSummary(page, ["70,000원", "85,000원", "-15,000원"]);
+
+      const row = page.getByRole("row").filter({ has: page.locator(`time[datetime="${addedDate}"]`) });
+      await row.getByRole("link", { name: "수정" }).click();
+      await page.getByLabel("금액 (원)").fill("20000");
+      await page.getByLabel("유형").selectOption("INCOME");
+      await page.getByRole("button", { name: "수정 저장" }).click();
+      await expect(page).toHaveURL(listPath);
+      await expectSummary(page, ["90,000원", "80,000원", "10,000원"]);
+
+      await row.getByRole("link", { name: "삭제", exact: true }).click();
+      await page.getByRole("button", { name: "거래 삭제" }).click();
+      await expect(page).toHaveURL(listPath);
+      await expectSummary(page, ["70,000원", "80,000원", "-10,000원"]);
+    } finally {
+      await db.query('DELETE FROM "Transaction" WHERE id = ANY($1::uuid[]) OR memo = $2', [
+        fixtures.map(({ id }) => id), memo,
+      ]);
+    }
+  } finally {
+    await db.end();
+  }
+});
