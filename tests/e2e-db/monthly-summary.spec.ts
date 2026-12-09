@@ -38,11 +38,22 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.goto("/transactions?month=2094-04");
       await expectSummary(page, ["0원", "0원", "0원"]);
       await expect(page.getByText("2094-04에 등록된 거래가 없습니다.")).toBeVisible();
+      const expenses = page.getByRole("region", { name: "카테고리별 지출" });
+      const expenseTable = expenses.getByRole("table", { name: "카테고리별 지출" });
+      await expect(expenses.getByText("이 달에는 지출이 없습니다.")).toBeVisible();
+      await expect(expenseTable).toHaveCount(0);
+
+      await page.goto("/transactions?month=2094-01");
+      await expectSummary(page, ["990,000원", "0원", "990,000원"]);
+      await expect(expenses.getByText("이 달에는 지출이 없습니다.")).toBeVisible();
+      await expect(expenseTable).toHaveCount(0);
 
       await page.getByLabel("조회 월").fill(month);
       await page.getByRole("button", { name: "조회" }).click();
       await expect(page).toHaveURL(listPath);
       await expectSummary(page, ["70,000원", "80,000원", "-10,000원"]);
+      await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);
+      await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "100.0%"]);
 
       await page.getByRole("link", { name: "거래 입력으로 돌아가기" }).click();
       await page.getByLabel("금액 (원)").fill("5000");
@@ -57,6 +68,8 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.getByLabel("조회 월").fill(month);
       await page.getByRole("button", { name: "조회" }).click();
       await expectSummary(page, ["70,000원", "85,000원", "-15,000원"]);
+      await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타", "식비"]);
+      await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "94.1%", "5,000원", "5.9%"]);
 
       const row = page.getByRole("row").filter({ has: page.locator(`time[datetime="${addedDate}"]`) });
       await row.getByRole("link", { name: "수정" }).click();
@@ -65,6 +78,8 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.getByRole("button", { name: "수정 저장" }).click();
       await expect(page).toHaveURL(listPath);
       await expectSummary(page, ["90,000원", "80,000원", "10,000원"]);
+      await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);
+      await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "100.0%"]);
 
       await row.getByRole("link", { name: "삭제", exact: true }).click();
       await page.getByRole("button", { name: "거래 삭제" }).click();
