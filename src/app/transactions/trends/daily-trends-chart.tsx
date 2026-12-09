@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 
 const won = new Intl.NumberFormat("ko-KR");
 const zero = BigInt(0);
@@ -12,6 +12,8 @@ const bars = [
 type Day = { date: string; income: bigint; expense: bigint };
 
 export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: bigint }) {
+  const keyboardHintId = useId();
+  const dateButtons = useRef<Array<HTMLButtonElement | null>>([]);
   const today = days[days.length - 1];
   const [selectedDate, setSelectedDate] = useState(today.date);
   const [hoveredDate, setHoveredDate] = useState<string>();
@@ -26,7 +28,8 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
         <span className="text-income-text">수입 <strong>{won.format(activeDay.income)}원</strong></span>
         <span className="text-expense-text">지출 <strong>{won.format(activeDay.expense)}원</strong></span>
       </div>
-      <div className="overflow-x-auto" role="group" aria-label="날짜별 수입·지출 막대그래프">
+      <p id={keyboardHintId} className="sr-only">왼쪽과 오른쪽 방향키로 날짜를 이동합니다.</p>
+      <div className="overflow-x-auto" role="group" aria-label="날짜별 수입·지출 막대그래프" aria-describedby={keyboardHintId}>
         <div className={`flex items-end gap-2 ${days.length === 30 ? "min-w-[40rem]" : ""}`}>
           <div aria-hidden="true" className={`mb-7 flex h-44 shrink-0 flex-col text-right text-[10px] tabular-nums text-brand-text-muted sm:h-56 sm:text-xs ${tickAlignment}`}>
             {ticks.map(tick => <span key={tick}>{won.format(tick)}원</span>)}
@@ -38,12 +41,21 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
             {days.map((day, index) => {
               const isToday = day.date === today.date;
               const isActive = day.date === activeDay.date;
+              const isSelected = day.date === selectedDate;
               return (
                 <button
                   key={day.date}
                   type="button"
                   aria-label={`${day.date}${isToday ? " 오늘" : ""}, 수입 ${won.format(day.income)}원, 지출 ${won.format(day.expense)}원`}
-                  aria-pressed={day.date === selectedDate}
+                  ref={element => { dateButtons.current[index] = element; }}
+                  aria-pressed={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onKeyDown={event => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                    event.preventDefault();
+                    const direction = event.key === "ArrowLeft" ? -1 : 1;
+                    dateButtons.current[index + direction]?.focus();
+                  }}
                   onClick={() => setSelectedDate(day.date)}
                   onFocus={() => {
                     setHoveredDate(undefined);

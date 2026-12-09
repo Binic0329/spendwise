@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
 
+test.use({ hasTouch: true, viewport: { width: 390, height: 720 } });
+
 test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 표시합니다", async ({ page }) => {
   const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
   const memo = `playwright-trends-${randomUUID()}`;
@@ -45,8 +47,13 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     const firstDay = chart.getByRole("button", { name: `${dates.first_week}, 수입 0원, 지출 7,000원` });
     await firstDay.hover();
     await expect(page.getByText("지출 7,000원", { exact: true })).toBeVisible();
+    await page.getByRole("heading", { name: "수입·지출 추이" }).hover();
+    await expect(page.getByText("지출 20,000원", { exact: true })).toBeVisible();
+    await firstDay.tap();
+    await expect(firstDay).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("지출 7,000원", { exact: true })).toBeVisible();
     await firstDay.focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowRight");
     await expect(chart.getByRole("button").nth(1)).toBeFocused();
     await expect(page.getByText("지출 0원", { exact: true })).toBeVisible();
 
@@ -63,7 +70,14 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     await page.getByRole("link", { name: "최근 30일" }).click();
     await expect(page).toHaveURL(/days=30$/);
     await expect(page.getByRole("link", { name: "최근 30일" })).toHaveAttribute("aria-current", "page");
-    await page.getByText("날짜별 금액 보기").click();
+    await page.getByRole("link", { name: "최근 30일" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(chart.getByRole("button").last()).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(chart.getByRole("button").nth(28)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("날짜별 금액 보기")).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(table.getByRole("rowheader")).toHaveCount(30);
     await expect(table.getByRole("rowheader").first()).toHaveText(dates.first_month);
     await expect(row(dates.first_month).getByRole("cell")).toHaveText(["0원", "30,000원"]);
