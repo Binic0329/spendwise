@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+
+const won = new Intl.NumberFormat("ko-KR");
+const zero = BigInt(0);
+const bars = [
+  { key: "income", label: "수입", color: "text-income" },
+  { key: "expense", label: "지출", color: "text-expense" },
+] as const;
+
+type Day = { date: string; income: bigint; expense: bigint };
+
+export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: bigint }) {
+  const today = days[days.length - 1];
+  const [selectedDate, setSelectedDate] = useState(today.date);
+  const [hoveredDate, setHoveredDate] = useState<string>();
+  const activeDay = days.find(day => day.date === (hoveredDate ?? selectedDate)) ?? today;
+  const ticks = upperTick > zero ? [upperTick, upperTick / BigInt(2), zero] : [zero];
+  const tickAlignment = upperTick > zero ? "justify-between" : "justify-end";
+
+  return (
+    <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-divider bg-control-surface px-3 py-2 text-xs tabular-nums sm:text-sm">
+        <time dateTime={activeDay.date} className="font-semibold">{activeDay.date}</time>
+        <span className="text-income-text">수입 <strong>{won.format(activeDay.income)}원</strong></span>
+        <span className="text-expense-text">지출 <strong>{won.format(activeDay.expense)}원</strong></span>
+      </div>
+      <div className="overflow-x-auto" role="group" aria-label="날짜별 수입·지출 막대그래프">
+        <div className={`flex items-end gap-2 ${days.length === 30 ? "min-w-[40rem]" : ""}`}>
+          <div aria-hidden="true" className={`mb-7 flex h-44 shrink-0 flex-col text-right text-[10px] tabular-nums text-brand-text-muted sm:h-56 sm:text-xs ${tickAlignment}`}>
+            {ticks.map(tick => <span key={tick}>{won.format(tick)}원</span>)}
+          </div>
+          <div className="relative grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col ${tickAlignment}`}>
+              {ticks.map(tick => <div key={tick} className={`h-px ${tick === zero ? "bg-chart-baseline" : "bg-chart-gridline"}`} />)}
+            </div>
+            {days.map((day, index) => {
+              const isToday = day.date === today.date;
+              const isActive = day.date === activeDay.date;
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  aria-label={`${day.date}${isToday ? " 오늘" : ""}, 수입 ${won.format(day.income)}원, 지출 ${won.format(day.expense)}원`}
+                  aria-pressed={day.date === selectedDate}
+                  onClick={() => setSelectedDate(day.date)}
+                  onFocus={() => {
+                    setHoveredDate(undefined);
+                    setSelectedDate(day.date);
+                  }}
+                  onPointerEnter={event => {
+                    if (event.pointerType === "mouse") setHoveredDate(day.date);
+                  }}
+                  onPointerLeave={() => setHoveredDate(undefined)}
+                  className="relative flex min-w-0 cursor-pointer flex-col items-center rounded-sm focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-text"
+                >
+                  <span className={`flex h-44 w-full items-end justify-center gap-px px-0.5 motion-safe:transition-colors motion-safe:duration-150 sm:h-56 sm:gap-0.5 ${isToday ? "bg-brand-highlight/75" : isActive ? "bg-chart-hover" : ""}`}>
+                    {bars.map(({ key, label, color }) => (
+                      <span
+                        key={key}
+                        title={`${day.date} ${label} ${won.format(day[key])}원`}
+                        className={`daily-trends-bar w-full max-w-5 rounded-t-[4px] motion-safe:transition-[filter] motion-safe:duration-150 ${color} ${isActive ? "brightness-105" : ""}`}
+                        style={{ height: upperTick === zero ? 0 : `${Number(day[key]) / Number(upperTick) * 100}%` }}
+                      />
+                    ))}
+                  </span>
+                  <span className={`h-7 pt-2 text-[10px] whitespace-nowrap tabular-nums sm:text-xs ${isToday || isActive ? "font-semibold text-brand-text" : "text-brand-text-muted"}`}>
+                    {isToday ? "오늘" : (days.length === 7 || index % 5 === 0) && day.date.slice(5).replace("-", "/")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

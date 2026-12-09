@@ -39,14 +39,15 @@ export default async function TransactionsPage({
   const expenses = transactions && summarizeMonthlyExpenses(transactions);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+    <main className="min-h-screen px-4 py-8 text-brand-text sm:px-6 sm:py-12">
       <div className="mx-auto w-full max-w-xl space-y-6">
         <header className="space-y-2">
-          <Link href="/" className="text-sm font-semibold text-emerald-800 underline underline-offset-4">거래 입력으로 돌아가기</Link>
+          <Link href="/" className="text-sm font-semibold text-brand-text underline underline-offset-4">거래 입력으로 돌아가기</Link>
           <h1 className="text-3xl font-bold tracking-tight">월별 거래 목록</h1>
+          <Link href="/transactions/trends" prefetch={false} className="inline-block text-sm font-semibold text-brand-text underline underline-offset-4">수입·지출 추이 보기</Link>
         </header>
 
-        <section aria-label="월별 거래 조회" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+        <section aria-label="월별 거래 조회" className="space-y-5 rounded-2xl border border-panel-border bg-panel-surface p-5 sm:p-8">
           <Form action="/transactions" prefetch={false} className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="month" className="block text-sm font-medium">조회 월</label>
@@ -62,14 +63,14 @@ export default async function TransactionsPage({
                 min="0001-01"
                 max="9999-12"
                 defaultValue={range ? selectedMonth : defaultMonth}
-                className="mt-1 block w-44 max-w-full rounded-lg border border-slate-300 px-3 py-2"
+                className="mt-1 block w-44 max-w-full rounded-lg border border-panel-border px-3 py-2"
               />
             </div>
-            <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">조회</button>
+            <button type="submit" className="rounded-lg bg-brand-accent px-4 py-2 font-semibold text-brand-action hover:bg-brand-highlight">조회</button>
           </Form>
 
           {summary && (
-            <section aria-labelledby="monthly-summary-title" className="space-y-2 rounded-lg bg-slate-50 p-4">
+            <section aria-labelledby="monthly-summary-title" className="space-y-2 rounded-lg bg-control-surface p-4">
               <h2 id="monthly-summary-title" className="font-semibold">월별 요약</h2>
               <dl className="grid gap-3 sm:grid-cols-3">
                 {([
@@ -78,7 +79,7 @@ export default async function TransactionsPage({
                   ["순액", summary.net],
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="min-w-0">
-                    <dt className="text-sm text-slate-600">{label}</dt>
+                    <dt className="text-sm text-brand-text-muted">{label}</dt>
                     <dd className="break-words font-semibold tabular-nums">{won.format(amount)}원</dd>
                   </div>
                 ))}
@@ -87,22 +88,22 @@ export default async function TransactionsPage({
           )}
 
           {expenses && (
-            <section aria-labelledby="monthly-expenses-title" className="space-y-2 rounded-lg bg-slate-50 p-4">
+            <section aria-labelledby="monthly-expenses-title" className="space-y-2 rounded-lg bg-control-surface p-4">
               <h2 id="monthly-expenses-title" className="font-semibold">카테고리별 지출</h2>
               {expenses.length === 0 ? (
-                <p className="text-sm text-slate-600">이 달에는 지출이 없습니다.</p>
+                <p className="text-sm text-brand-text-muted">이 달에는 지출이 없습니다.</p>
               ) : (
                 <>
                   <div className="overflow-x-auto">
                     <table aria-labelledby="monthly-expenses-title" aria-describedby="monthly-expenses-rounding" className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 text-slate-600">
+                      <thead className="border-b border-panel-border text-brand-text-muted">
                         <tr>
                           <th scope="col" className="py-2 pr-2">카테고리</th>
                           <th scope="col" className="py-2 pr-2 text-right">지출 금액</th>
                           <th scope="col" className="py-2 text-right">지출 비율</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-divider">
                         {expenses.map(({ category, amount, share }) => (
                           <tr key={category}>
                             <th scope="row" className="py-2 pr-2 font-medium">{categoryLabels[category]}</th>
@@ -113,7 +114,7 @@ export default async function TransactionsPage({
                       </tbody>
                     </table>
                   </div>
-                  <p id="monthly-expenses-rounding" className="text-sm text-slate-600">
+                  <p id="monthly-expenses-rounding" className="text-sm text-brand-text-muted">
                     비율은 소수점 첫째 자리까지 반올림하므로 합이 100%와 다를 수 있습니다.
                   </p>
                 </>
@@ -122,16 +123,16 @@ export default async function TransactionsPage({
           )}
 
           {!range ? (
-            <p role="alert" className="text-sm text-red-700">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
+            <p role="alert" className="text-sm text-expense-text">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
           ) : !transactions ? (
-            <p role="alert" className="text-sm text-red-700">거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
+            <p role="alert" className="text-sm text-expense-text">거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
           ) : transactions.length === 0 ? (
-            <p className="text-sm text-slate-600">{selectedMonth}에 등록된 거래가 없습니다.</p>
+            <p className="text-sm text-brand-text-muted">{selectedMonth}에 등록된 거래가 없습니다.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="pb-2 text-left font-medium">{selectedMonth} 거래 내역</caption>
-                <thead className="border-b border-slate-200 text-slate-600">
+                <thead className="border-b border-panel-border text-brand-text-muted">
                   <tr>
                     <th scope="col" className="py-2 pr-2">거래일</th>
                     <th scope="col" className="py-2 pr-2">유형</th>
@@ -140,7 +141,7 @@ export default async function TransactionsPage({
                     <th scope="col" className="py-2 pl-2 text-right">관리</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-divider">
                   {transactions.map(transaction => (
                     <tr key={transaction.id}>
                       <td className="whitespace-nowrap py-3 pr-2"><time dateTime={transaction.date}>{transaction.date}</time></td>
@@ -149,8 +150,8 @@ export default async function TransactionsPage({
                       <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
                       <td className="whitespace-nowrap py-3 pl-2 text-right">
                         <div className="flex justify-end gap-2">
-                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="font-semibold text-emerald-800 underline underline-offset-4">수정</Link>
-                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="font-semibold text-red-700 underline underline-offset-4">삭제</Link>
+                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="rounded-md bg-income-surface px-2 py-1 font-semibold text-income-text hover:bg-income-heading hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">수정</Link>
+                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="rounded-md bg-expense-surface px-2 py-1 font-semibold text-expense-text hover:bg-expense-heading hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">삭제</Link>
                         </div>
                       </td>
                     </tr>

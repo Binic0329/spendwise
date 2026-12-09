@@ -16,8 +16,8 @@ export function EditTransactionForm({ id, initialValues }: { id: string; initial
         disabled={pending}
         onChange={(field, value) => setValues(current => ({ ...current, [field]: value }))}
       />
-      {!pending && feedback && <p role="alert" className="text-sm font-medium text-red-700">{feedback.message}</p>}
-      <button type="submit" disabled={pending} className="w-full rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:w-auto">
+      {!pending && feedback && <p role="alert" className="text-sm font-medium text-expense-text">{feedback.message}</p>}
+      <button type="submit" disabled={pending} className="w-full rounded-lg bg-brand-accent px-5 py-2.5 font-semibold text-brand-action hover:bg-brand-highlight disabled:opacity-60 sm:w-auto">
         {pending ? "저장 중…" : "수정 저장"}
       </button>
     </form>

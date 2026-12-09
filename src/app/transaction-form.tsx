@@ -78,10 +78,10 @@ export function TransactionForm() {
   }
 
   return (
-    <section aria-labelledby="transaction-title" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+    <section aria-labelledby="transaction-title" className="rounded-2xl border border-panel-border bg-panel-surface p-5 sm:p-8">
       <h2 id="transaction-title" className="text-xl font-bold">거래 입력</h2>
       {!hydrated && (
-        <p className="mt-3 text-sm text-slate-600">거래를 저장하려면 JavaScript가 필요합니다.</p>
+        <p className="mt-3 text-sm text-brand-text-muted">거래를 저장하려면 JavaScript가 필요합니다.</p>
       )}
       <form method="post" noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
         <TransactionFields
@@ -91,13 +91,13 @@ export function TransactionForm() {
           onChange={changeField}
         />
 
-        <div role="status" className="text-sm font-medium text-emerald-800">
+        <div role="status" className="text-sm font-medium text-income-text">
           {pending ? "거래를 저장하고 있습니다." : feedback?.kind === "success" ? feedback.message : null}
         </div>
         {feedback?.kind === "error" && (
-          <p role="alert" className="text-sm font-medium text-red-700">{feedback.fields?._form ?? feedback.message}</p>
+          <p role="alert" className="text-sm font-medium text-expense-text">{feedback.fields?._form ?? feedback.message}</p>
         )}
-        <button type="submit" disabled={disabled} className="w-full rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+        <button type="submit" disabled={disabled} className="w-full rounded-lg bg-brand-accent px-5 py-2.5 font-semibold text-brand-action hover:bg-brand-highlight disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
           {pending ? "저장 중…" : "거래 저장"}
         </button>
       </form>
