@@ -1,5 +1,47 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-action: #3D2600;
+  --color-brand-accent: #F2A93B;
+  --color-brand-text: #9A5B00;
+  --color-brand-text-muted: #80623D;
+  --color-brand-highlight: #FFF4E0;
+  --color-page-surface: #FFFBF3;
+  --color-panel-surface: #FFFEFA;
+  --color-control-surface: #FFFAF0;
+  --color-panel-border: #EAD6B6;
+  --color-divider: #F0E0C7;
+  --color-income: #04B654;
+  --color-income-text: #08733B;
+  --color-income-heading: #DEF8E9;
+  --color-income-surface: #EFFBF4;
+  --color-expense: #D60633;
+  --color-expense-text: #AC0B31;
+  --color-expense-heading: #FDE7ED;
+  --color-expense-surface: #FFF2F5;
+  --color-chart-hover: #E2ECFA;
+  --color-chart-baseline: #D6B88D;
+  --color-chart-gridline: #F1E4D0;
+  --color-table-divider: #F6EBDD;
+  --color-table-current-day: #FFF7E9;
+}
+
 body {
+  background-color: var(--color-page-surface);
+  color: var(--color-brand-text);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+:focus-visible {
+  outline-color: var(--color-brand-text);
+}
+
+.daily-trends-bar {
+  background-color: currentColor;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, currentColor 88%, white),
+    currentColor 55%,
+    color-mix(in srgb, currentColor 88%, black)
+  );
 }

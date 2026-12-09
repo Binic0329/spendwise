@@ -28,20 +28,20 @@ export default async function EditTransactionPage({ params }: { params: Promise<
   const listHref = date ? `/transactions?month=${date.slice(0, 7)}` : "/transactions";
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+    <main className="min-h-screen px-4 py-8 text-brand-text sm:px-6 sm:py-12">
       <div className="mx-auto w-full max-w-xl space-y-6">
         <header className="space-y-2">
-          <Link href={listHref} className="text-sm font-semibold text-emerald-800 underline underline-offset-4">월별 거래 목록으로 돌아가기</Link>
+          <Link href={listHref} className="text-sm font-semibold text-brand-text underline underline-offset-4">월별 거래 목록으로 돌아가기</Link>
           <h1 className="text-3xl font-bold tracking-tight">거래 수정</h1>
         </header>
-        <section aria-label="거래 수정 양식" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+        <section aria-label="거래 수정 양식" className="rounded-2xl border border-panel-border bg-panel-surface p-5 sm:p-8">
           {transaction && date ? (
             <EditTransactionForm
               id={id}
               initialValues={{ ...transaction, amount: String(transaction.amount), date, memo: transaction.memo ?? "" }}
             />
           ) : (
-            <p role="alert" className="text-sm text-red-700">{result.error}</p>
+            <p role="alert" className="text-sm text-expense-text">{result.error}</p>
           )}
         </section>
       </div>

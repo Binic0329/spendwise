@@ -9,10 +9,10 @@ export function DeleteTransactionForm({ id, month }: { id: string; month: string
 
   return (
     <form action={action} className="space-y-4">
-      {feedback && !pending && <p role="alert" className="text-sm font-medium text-red-700">{feedback.message}</p>}
+      {feedback && !pending && <p role="alert" className="text-sm font-medium text-expense-text">{feedback.message}</p>}
       <div className="flex flex-wrap items-center gap-4">
         {!pending && (
-          <Link href={`/transactions?month=${month}`} className="font-semibold text-slate-800 underline underline-offset-4">
+          <Link href={`/transactions?month=${month}`} className="font-semibold text-brand-text underline underline-offset-4">
             취소
           </Link>
         )}
@@ -21,7 +21,7 @@ export function DeleteTransactionForm({ id, month }: { id: string; month: string
           name="confirm"
           value="delete"
           disabled={pending}
-          className="rounded-lg bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+          className="rounded-lg bg-expense px-5 py-2.5 font-semibold text-white hover:bg-expense-text disabled:opacity-60"
         >
           {pending ? "삭제 중…" : "거래 삭제"}
         </button>

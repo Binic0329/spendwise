@@ -25,6 +25,7 @@ npm run test:db
 - 이미 환경변수를 관리하고 있다면 `.env.example`의 이름을 참고해 직접 설정합니다. 실제 값은 채팅·문서·Git에 넣지 않습니다. 비밀번호에 URL 예약 문자가 있다면 접속 문자열에서 URL 인코딩해야 합니다.
 - Compose는 개발 DB를 loopback 5432 포트, 테스트 DB를 loopback 5433 포트에 연결합니다. 이미 사용 중인 포트라면 해당 서비스와 URL 포트를 함께 조정합니다. 외부 인터페이스에는 공개하지 않습니다.
 - 개발 DB 이름은 `spendwise`, 테스트 DB 이름은 `spendwise_test`입니다. 테스트 명령은 TEST_DATABASE_URL만 사용하고 DATABASE_URL을 개발 DB 대신 덮어쓴 자식 프로세스에서 migration·테스트를 실행합니다.
+- 브라우저 DB 테스트(`npm run test:e2e:db`)는 실행마다 새 임시 데이터베이스를 생성하고 마이그레이션합니다. 테스트 계정에 `CREATE DATABASE` 권한이 필요합니다. 실행이 끝나면 이번에 생성한 DB만 삭제하며, 기존 `spendwise_test` 데이터는 유지됩니다.
 - 셸에 이미 설정된 환경변수는 `.env`보다 우선합니다. 연결이 예상과 다르면 값을 공유하지 말고 대상 DB·포트만 로컬에서 확인합니다.
 
 ## 데이터와 연결 설정

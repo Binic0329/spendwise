@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 const month = "2094-02";
 const listPath = `/transactions?month=${month}`;
@@ -14,7 +14,8 @@ async function expectSummary(page: Page, values: [string, string, string]) {
 }
 
 test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 합계를 확인합니다", async ({ page }) => {
-  const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
+  const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
+  const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-summary-${randomUUID()}`;
   const fixtures = [
     { id: randomUUID(), date: "2094-01-31", type: "INCOME", amount: 990000 },
@@ -25,7 +26,7 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
 
   await db.connect();
   try {
-    expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe("spendwise_test");
+    expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe(new URL(databaseUrl).pathname.slice(1));
     try {
       for (const { id, date, type, amount } of fixtures) {
         await db.query(

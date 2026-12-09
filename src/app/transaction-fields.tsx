@@ -5,7 +5,7 @@ import { categoryLabels, typeLabels } from "../lib/transactions/labels";
 export type TransactionFormValues = Record<"amount" | "type" | "date" | "category" | "memo", string>;
 export type TransactionField = keyof TransactionFormValues;
 
-const inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 aria-invalid:border-red-600";
+const inputClass = "mt-1 block w-full rounded-lg border border-panel-border bg-panel-surface px-3 py-2 text-base text-brand-text aria-invalid:border-expense";
 
 export function TransactionFields({ values, errors, disabled, onChange }: {
   values: TransactionFormValues;
@@ -30,7 +30,7 @@ export function TransactionFields({ values, errors, disabled, onChange }: {
 
   function renderError(field: TransactionField) {
     const error = errors?.[field];
-    return error && <p id={`${field}-error`} className="mt-1 text-sm text-red-700">{error}</p>;
+    return error && <p id={`${field}-error`} className="mt-1 text-sm text-expense-text">{error}</p>;
   }
 
   return (
@@ -64,7 +64,7 @@ export function TransactionFields({ values, errors, disabled, onChange }: {
       <div className="sm:col-span-2">
         <label htmlFor="memo" className="font-medium">메모 (선택)</label>
         <textarea {...inputProps("memo")} rows={3} />
-        <p id="memo-hint" className="mt-1 text-sm text-slate-600">앞뒤 공백을 제외하고 최대 500자까지 입력할 수 있습니다.</p>
+        <p id="memo-hint" className="mt-1 text-sm text-brand-text-muted">앞뒤 공백을 제외하고 최대 500자까지 입력할 수 있습니다.</p>
         {renderError("memo")}
       </div>
     </fieldset>

@@ -1,12 +1,13 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 test.use({ timezoneId: "America/Los_Angeles" });
 
 test("브라우저에서 실제로 저장한 거래를 해당 월에만 표시합니다", async ({ page }) => {
-  const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
+  const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
+  const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-${randomUUID()}`;
   const amount = randomInt(1_000_000, 100_000_000);
   const formattedAmount = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" }).format(amount);
@@ -14,7 +15,7 @@ test("브라우저에서 실제로 저장한 거래를 해당 월에만 표시�
   await db.connect();
   let verifiedTestDatabase = false;
   try {
-    expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe("spendwise_test");
+    expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe(new URL(databaseUrl).pathname.slice(1));
     verifiedTestDatabase = true;
     await page.goto("/");
     await page.getByLabel("금액 (원)").fill(String(amount));
