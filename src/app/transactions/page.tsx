@@ -3,12 +3,18 @@ import Link from "next/link";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
+import { summarizeMonthlyExpenses } from "../../lib/transactions/monthly-expenses";
 import { summarizeMonthlyTransactions } from "../../lib/transactions/monthly-summary";
 
 const won = new Intl.NumberFormat("ko-KR");
 const currency = new Intl.NumberFormat("ko-KR", {
   style: "currency",
   currency: "KRW",
+});
+const percent = new Intl.NumberFormat("ko-KR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
 });
 
 export default async function TransactionsPage({
@@ -30,6 +36,7 @@ export default async function TransactionsPage({
   }
 
   const summary = transactions && summarizeMonthlyTransactions(transactions);
+  const expenses = transactions && summarizeMonthlyExpenses(transactions);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
@@ -76,6 +83,41 @@ export default async function TransactionsPage({
                   </div>
                 ))}
               </dl>
+            </section>
+          )}
+
+          {expenses && (
+            <section aria-labelledby="monthly-expenses-title" className="space-y-2 rounded-lg bg-slate-50 p-4">
+              <h2 id="monthly-expenses-title" className="font-semibold">카테고리별 지출</h2>
+              {expenses.length === 0 ? (
+                <p className="text-sm text-slate-600">이 달에는 지출이 없습니다.</p>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table aria-labelledby="monthly-expenses-title" aria-describedby="monthly-expenses-rounding" className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th scope="col" className="py-2 pr-2">카테고리</th>
+                          <th scope="col" className="py-2 pr-2 text-right">지출 금액</th>
+                          <th scope="col" className="py-2 text-right">지출 비율</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {expenses.map(({ category, amount, share }) => (
+                          <tr key={category}>
+                            <th scope="row" className="py-2 pr-2 font-medium">{categoryLabels[category]}</th>
+                            <td className="py-2 pr-2 text-right tabular-nums">{won.format(amount)}원</td>
+                            <td className="py-2 text-right tabular-nums">{percent.format(share)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p id="monthly-expenses-rounding" className="text-sm text-slate-600">
+                    비율은 소수점 첫째 자리까지 반올림하므로 합이 100%와 다를 수 있습니다.
+                  </p>
+                </>
+              )}
             </section>
           )}
 

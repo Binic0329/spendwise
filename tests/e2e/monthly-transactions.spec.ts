@@ -30,5 +30,6 @@ test("DB 조회에 실패하면 빈 달이나 0원 요약으로 표시하지 않
   const section = page.getByRole("region", { name: "월별 거래 조회" });
   await expect(section.getByRole("alert")).toHaveText("거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.");
   await expect(section.getByRole("region", { name: "월별 요약" })).toHaveCount(0);
+  await expect(section.getByRole("region", { name: "카테고리별 지출" })).toHaveCount(0);
   await expect(section.getByText("등록된 거래가 없습니다.")).toHaveCount(0);
 });
