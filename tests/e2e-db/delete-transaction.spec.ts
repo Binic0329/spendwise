@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test as base } from "@playwright/test";
 import pg from "pg";
-import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 const date = "2038-06-30";
 const listPath = "/transactions?month=2038-06";
@@ -9,12 +9,13 @@ const currency = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "
 
 const test = base.extend<{ transaction: { db: pg.Client; id: string; amount: number } }>({
   transaction: async ({}, runTest) => {
-    const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
+    const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
+    const db = new pg.Client({ connectionString: databaseUrl });
     const id = randomUUID();
     const amount = randomInt(100_000_000, 200_000_000);
     await db.connect();
     try {
-      expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe("spendwise_test");
+      expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe(new URL(databaseUrl).pathname.slice(1));
       await db.query(
         `INSERT INTO "Transaction" (id, type, amount, date, category)
          VALUES ($1::uuid, 'EXPENSE', $2, $3::date, 'FOOD')`,

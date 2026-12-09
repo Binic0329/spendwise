@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
+import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 720 } });
 
 test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 표시합니다", async ({ page }) => {
-  const db = new pg.Client({ connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) });
+  const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
+  const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-trends-${randomUUID()}`;
   await db.connect();
   let verifiedDatabase = false;
@@ -22,7 +23,7 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
         (today - 6)::text AS first_week, (today - 29)::text AS first_month
       FROM (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date AS today) AS dates
     `);
-    expect(dates.database).toBe("spendwise_test");
+    expect(dates.database).toBe(new URL(databaseUrl).pathname.slice(1));
     verifiedDatabase = true;
     for (const [date, type, amount] of [
       [dates.today, "INCOME", 50000],
@@ -37,7 +38,7 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
       );
     }
 
-    await page.goto("/transactions");
+    await page.goto("/transactions?month=2025-01");
     await page.getByRole("link", { name: "수입·지출 추이 보기" }).click();
     await expect(page.getByRole("link", { name: "최근 7일" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByTitle(`${dates.today} 수입 50,000원`)).toHaveAttribute("style", /height:\s*100%/);
@@ -68,7 +69,7 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     await expect(row(dates.first_month)).toHaveCount(0);
 
     await page.getByRole("link", { name: "최근 30일" }).click();
-    await expect(page).toHaveURL(/days=30$/);
+    await expect(page).toHaveURL(/days=30&month=2025-01$/);
     await expect(page.getByRole("link", { name: "최근 30일" })).toHaveAttribute("aria-current", "page");
     await page.getByRole("link", { name: "최근 30일" }).focus();
     await page.keyboard.press("Tab");
@@ -81,6 +82,15 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     await expect(table.getByRole("rowheader")).toHaveCount(30);
     await expect(table.getByRole("rowheader").first()).toHaveText(dates.first_month);
     await expect(row(dates.first_month).getByRole("cell")).toHaveText(["0원", "30,000원"]);
+    await page.getByRole("link", { name: "최근 7일" }).click();
+    await expect(page).toHaveURL(/days=7&month=2025-01$/);
+    await page.getByRole("link", { name: "월별 거래 목록" }).click();
+    await expect(page).toHaveURL(/\/transactions\?month=2025-01$/);
+    await expect(page.locator('input[name="month"]')).toHaveValue("2025-01");
+
+    await page.goto("/transactions/trends?month=2025-13");
+    await expect(page.getByRole("link", { name: "월별 거래 목록" })).toHaveAttribute("href", "/transactions");
+    await expect(page.getByRole("link", { name: "최근 30일" })).toHaveAttribute("href", "/transactions/trends?days=30");
   } finally {
     try {
       if (verifiedDatabase) await db.query('DELETE FROM "Transaction" WHERE memo = $1', [memo]);

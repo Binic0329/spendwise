@@ -44,7 +44,7 @@ export default async function TransactionsPage({
         <header className="space-y-2">
           <Link href="/" className="text-sm font-semibold text-brand-text underline underline-offset-4">거래 입력으로 돌아가기</Link>
           <h1 className="text-3xl font-bold tracking-tight">월별 거래 목록</h1>
-          <Link href="/transactions/trends" prefetch={false} className="inline-block text-sm font-semibold text-brand-text underline underline-offset-4">수입·지출 추이 보기</Link>
+          <Link href={range ? `/transactions/trends?month=${selectedMonth}` : "/transactions/trends"} prefetch={false} className="inline-block text-sm font-semibold text-brand-text underline underline-offset-4">수입·지출 추이 보기</Link>
         </header>
 
         <section aria-label="월별 거래 조회" className="space-y-5 rounded-2xl border border-panel-border bg-panel-surface p-5 sm:p-8">

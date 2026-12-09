@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DailyTrendsChart } from "./daily-trends-chart";
 import { getDatabaseClient } from "../../../lib/db";
 import { getDailyTrends, recentDateRange } from "../../../lib/transactions/daily-trends";
+import { getMonthRange } from "../../../lib/transactions/monthly";
 
 const won = new Intl.NumberFormat("ko-KR");
 const fullDate = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -27,9 +28,10 @@ const series = [
 export default async function TransactionTrendsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string | string[] }>;
+  searchParams: Promise<{ days?: string | string[]; month?: string | string[] }>;
 }) {
-  const { days } = await searchParams;
+  const { days, month } = await searchParams;
+  const returnMonth = typeof month === "string" && getMonthRange(month) ? month : undefined;
   const period = days === "30" ? 30 : 7;
   const range = recentDateRange(period);
   let trends: Awaited<ReturnType<typeof getDailyTrends>> | undefined;
@@ -56,7 +58,7 @@ export default async function TransactionTrendsPage({
     <main className="min-h-screen bg-page-surface px-4 py-6 text-brand-text sm:px-8 sm:py-10">
       <div className="mx-auto w-full max-w-4xl">
         <header className="border-b border-panel-border pb-5 sm:pb-6">
-          <Link href="/transactions" prefetch={false} className="text-sm font-semibold text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-text">
+          <Link href={returnMonth ? `/transactions?month=${returnMonth}` : "/transactions"} prefetch={false} className="text-sm font-semibold text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-text">
             <span aria-hidden="true" className="mr-2">←</span>월별 거래 목록
           </Link>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -74,7 +76,7 @@ export default async function TransactionTrendsPage({
               {periods.map(option => (
                 <Link
                   key={option}
-                  href={`/transactions/trends?days=${option}`}
+                  href={`/transactions/trends?days=${option}${returnMonth ? `&month=${returnMonth}` : ""}`}
                   prefetch={false}
                   aria-current={period === option ? "page" : undefined}
                   className={`whitespace-nowrap rounded-sm px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-text ${period === option ? "bg-brand-highlight text-brand-text ring-1 ring-brand-accent ring-inset" : "text-brand-text-muted hover:bg-brand-highlight hover:text-brand-text"}`}

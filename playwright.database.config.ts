@@ -1,10 +1,10 @@
 import { defineConfig } from "@playwright/test";
 import { config } from "dotenv";
-import { requireTestDatabaseUrl } from "./scripts/test-database.mjs";
+import { requireE2eDatabaseUrl } from "./scripts/test-database.mjs";
 import baseConfig, { webServer } from "./playwright.config";
 
 config({ quiet: true });
-const databaseUrl = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
 
 export default defineConfig({
   ...baseConfig,
