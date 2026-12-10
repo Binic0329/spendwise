@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { ExpenseDonut } from "./expense-donut";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
@@ -36,7 +37,13 @@ export default async function TransactionsPage({
   }
 
   const summary = transactions && summarizeMonthlyTransactions(transactions);
-  const expenses = transactions && summarizeMonthlyExpenses(transactions);
+  const expenses = transactions && summarizeMonthlyExpenses(transactions).map(({ category, amount, share }) => ({
+    category,
+    amount,
+    label: categoryLabels[category],
+    formattedAmount: `${won.format(amount)}원`,
+    formattedShare: percent.format(share),
+  }));
 
   return (
     <main className="min-h-screen px-4 py-8 text-brand-text sm:px-6 sm:py-12">
@@ -94,6 +101,7 @@ export default async function TransactionsPage({
                 <p className="text-sm text-brand-text-muted">이 달에는 지출이 없습니다.</p>
               ) : (
                 <>
+                  <ExpenseDonut key={selectedMonth} expenses={expenses} />
                   <div className="overflow-x-auto">
                     <table aria-labelledby="monthly-expenses-title" aria-describedby="monthly-expenses-rounding" className="w-full text-left text-sm">
                       <thead className="border-b border-panel-border text-brand-text-muted">
@@ -104,11 +112,11 @@ export default async function TransactionsPage({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-divider">
-                        {expenses.map(({ category, amount, share }) => (
+                        {expenses.map(({ category, label, formattedAmount, formattedShare }) => (
                           <tr key={category}>
-                            <th scope="row" className="py-2 pr-2 font-medium">{categoryLabels[category]}</th>
-                            <td className="py-2 pr-2 text-right tabular-nums">{won.format(amount)}원</td>
-                            <td className="py-2 text-right tabular-nums">{percent.format(share)}</td>
+                            <th scope="row" className="py-2 pr-2 font-medium">{label}</th>
+                            <td className="py-2 pr-2 text-right tabular-nums">{formattedAmount}</td>
+                            <td className="py-2 text-right tabular-nums">{formattedShare}</td>
                           </tr>
                         ))}
                       </tbody>
