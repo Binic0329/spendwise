@@ -18,6 +18,7 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
   const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-summary-${randomUUID()}`;
   const fixtures = [
+    { id: randomUUID(), date: "2093-12-31", type: "INCOME", amount: 990000 },
     { id: randomUUID(), date: "2094-01-31", type: "INCOME", amount: 990000 },
     { id: randomUUID(), date: "2094-02-01", type: "INCOME", amount: 70000 },
     { id: randomUUID(), date: "2094-02-28", type: "EXPENSE", amount: 80000 },
@@ -44,7 +45,12 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await expect(expenses.getByText("이 달에는 지출이 없습니다.")).toBeVisible();
       await expect(expenseTable).toHaveCount(0);
 
+      await page.goto("/transactions?month=2093-12");
+      await expect(page.getByText("전월에 등록된 거래가 없습니다.")).toBeVisible();
+
       await page.goto("/transactions?month=2094-01");
+      await expect(page.getByText("수입 0원 변동 없음")).toBeVisible();
+      await expect(page.getByText("지출 0원 변동 없음")).toBeVisible();
       await expectSummary(page, ["990,000원", "0원", "990,000원"]);
       await expect(expenses.getByText("이 달에는 지출이 없습니다.")).toBeVisible();
       await expect(expenseTable).toHaveCount(0);
@@ -52,6 +58,8 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.getByLabel("조회 월").fill(month);
       await page.getByRole("button", { name: "조회" }).click();
       await expect(page).toHaveURL(listPath);
+      await expect(page.getByText("수입 920,000원 감소")).toBeVisible();
+      await expect(page.getByText("지출 80,000원 증가")).toBeVisible();
       await expectSummary(page, ["70,000원", "80,000원", "-10,000원"]);
       await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);
       await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "100.0%"]);

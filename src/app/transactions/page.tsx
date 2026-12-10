@@ -4,6 +4,7 @@ import { ExpenseDonut } from "./expense-donut";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
+import { getMonthlyComparison } from "../../lib/transactions/monthly-comparison";
 import { summarizeMonthlyExpenses } from "../../lib/transactions/monthly-expenses";
 import { summarizeMonthlyTransactions } from "../../lib/transactions/monthly-summary";
 
@@ -37,6 +38,7 @@ export default async function TransactionsPage({
   }
 
   const summary = transactions && summarizeMonthlyTransactions(transactions);
+  const comparison = range && summary && await getMonthlyComparison(getDatabaseClient(), range.start, summary);
   const expenses = transactions && summarizeMonthlyExpenses(transactions).map(({ category, amount, share }) => ({
     category,
     amount,
@@ -91,6 +93,12 @@ export default async function TransactionsPage({
                   </div>
                 ))}
               </dl>
+              {comparison && (
+                <div className="border-t border-divider pt-2 text-sm text-brand-text-muted">
+                  <h3 className="font-semibold">전월 대비</h3>
+                  {comparison.map(line => <p key={line}>{line}</p>)}
+                </div>
+              )}
             </section>
           )}
 
