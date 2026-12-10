@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Category } from "../../generated/prisma/enums";
 
 const categoryColors = {
@@ -36,6 +36,7 @@ type Expense = {
 };
 
 export function ExpenseDonut({ expenses }: { expenses: readonly Expense[] }) {
+  const descriptionId = useId();
   const [selected, setSelected] = useState<Category>();
   const active = expenses.find(({ category }) => category === selected) ?? expenses[0];
   const total = expenses.reduce((sum, { amount }) => sum + amount, BigInt(0));
@@ -72,11 +73,12 @@ export function ExpenseDonut({ expenses }: { expenses: readonly Expense[] }) {
         </div>
       </div>
       <ul className="grid grid-cols-2 gap-1">
-        {expenses.map(({ category, label }) => (
+        {expenses.map(({ category, label, formattedAmount, formattedShare }) => (
           <li key={category}>
             <button
               type="button"
               aria-pressed={active.category === category}
+              aria-describedby={`${descriptionId}-${category}`}
               onFocus={() => setSelected(category)}
               onClick={() => setSelected(category)}
               className="flex min-h-11 w-full items-center gap-2 rounded-md border border-transparent px-2 text-left text-xs font-medium text-brand-text hover:bg-chart-hover focus-visible:outline-2 aria-pressed:border-brand-accent aria-pressed:bg-brand-highlight"
@@ -84,6 +86,7 @@ export function ExpenseDonut({ expenses }: { expenses: readonly Expense[] }) {
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: categoryColors[category] }} />
               {label}
             </button>
+            <span id={`${descriptionId}-${category}`} hidden>{formattedAmount}, {formattedShare}</span>
           </li>
         ))}
       </ul>
