@@ -69,6 +69,7 @@ test("기존 값을 불러오고 잘못된 수정은 거부하며 성공하면 �
   await form.getByLabel("금액 (원)").fill(String(updatedAmount));
   await form.getByRole("button", { name: "수정 저장" }).click();
   await expect(page).toHaveURL(/\/transactions\?month=2038-05$/);
+  await expect(page.getByRole("status").filter({ hasText: "거래를 수정했습니다." })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: currency.format(updatedAmount) });
   await expect(row.getByRole("cell", { name: nextDate })).toBeVisible();
   await expect(row.getByRole("cell", { name: "수입" })).toBeVisible();

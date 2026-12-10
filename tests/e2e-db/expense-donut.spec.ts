@@ -32,12 +32,14 @@ test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 
     const chart = expenses.getByRole("group", { name: "카테고리별 지출 도넛 차트" });
     const details = chart.getByRole("status").locator("span");
     const table = expenses.getByRole("table");
+    const activeRow = table.locator('tbody tr[aria-current="true"]').getByRole("rowheader");
     const food = chart.getByRole("button", { name: "식비" });
     const transport = chart.getByRole("button", { name: "교통" });
 
     await expect(table.getByRole("rowheader")).toHaveText(["식비", "교통"]);
     await expect(table.getByRole("cell")).toHaveText(["120,000원", "66.7%", "60,000원", "33.3%"]);
     await expect(details).toHaveText(["식비", "120,000원", "66.7%"]);
+    await expect(activeRow).toHaveText("식비");
     await expect(chart.getByRole("button")).toHaveCount(2);
     await expect(food).toHaveAccessibleDescription("120,000원, 66.7%");
     await expect(transport).toHaveAccessibleDescription("60,000원, 33.3%");
@@ -45,15 +47,29 @@ test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 
     const ring = chart.locator("svg");
     await ring.scrollIntoViewIfNeeded();
     await ring.hover({ position: { x: 26, y: 104 } });
+    await expect(activeRow).toHaveText("교통");
     await expect(details).toHaveText(["교통", "60,000원", "33.3%"]);
     await ring.tap({ position: { x: 182, y: 104 } });
+    await expect(activeRow).toHaveText("식비");
     await expect(details).toHaveText(["식비", "120,000원", "66.7%"]);
     await food.focus();
     await page.keyboard.press("Tab");
     await expect(transport).toBeFocused();
+    await expect(activeRow).toHaveText("교통");
     await page.keyboard.press("Space");
     await expect(transport).toHaveAttribute("aria-pressed", "true");
     await expect(details).toHaveText(["교통", "60,000원", "33.3%"]);
+
+    await table.getByRole("cell", { name: "120,000원" }).hover();
+    await expect(food).toHaveAttribute("aria-pressed", "true");
+    await expect(ring.locator('path[data-category="FOOD"]')).toHaveAttribute("stroke-width", "34");
+    await table.getByRole("cell", { name: "60,000원" }).tap();
+    await expect(transport).toHaveAttribute("aria-pressed", "true");
+    await expect(ring.locator('path[data-category="TRANSPORT"]')).toHaveAttribute("stroke-width", "34");
+    await table.getByRole("button", { name: "식비" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(activeRow).toHaveText("식비");
+    await expect(food).toHaveAttribute("aria-pressed", "true");
 
     const selectMonth = async (month: string) => {
       await page.getByLabel("조회 월").fill(month);
@@ -65,7 +81,7 @@ test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 
     await expect(details).toHaveText(["교통", "9,000원", "100.0%"]);
     await expect(table.getByRole("cell")).toHaveText(["9,000원", "100.0%"]);
     await expect(chart.getByRole("button")).toHaveCount(1);
-    await page.getByRole("button", { name: "조회" }).focus();
+    await page.getByRole("link", { name: "삭제", exact: true }).focus();
     await page.keyboard.press("Tab");
     await expect(transport).toBeFocused();
     await expect(transport).toHaveAttribute("aria-pressed", "true");

@@ -47,12 +47,17 @@ test("취소하면 거래가 남고 확인하면 거래가 DB와 월별 목록�
 
   await confirmation.getByRole("link", { name: "취소" }).click();
   await expect(page).toHaveURL(/\/transactions\?month=2038-06$/);
+  await expect(page.getByText("거래를 삭제했습니다.", { exact: true })).toHaveCount(0);
   await expect(row).toBeVisible();
   expect(await count()).toBe(1);
 
   await open();
   await confirmation.getByRole("button", { name: "거래 삭제" }).click();
   await expect(page).toHaveURL(/\/transactions\?month=2038-06$/);
+  const success = page.getByRole("status").filter({ hasText: "거래를 삭제했습니다." });
+  await expect(success).toBeVisible();
+  await page.reload();
+  await expect(success).toHaveCount(0);
   await expect(row).toHaveCount(0);
   expect(await count()).toBe(0);
 });

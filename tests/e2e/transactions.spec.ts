@@ -33,17 +33,25 @@ test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁
 
   await page.goto("/");
   await fillTransaction(page);
-  await page.getByRole("button", { name: "거래 저장" }).click();
+  const button = page.locator('form button[type="submit"]');
+  const buttonTop = () => button.evaluate(element => Math.round(
+    element.getBoundingClientRect().top - element.closest("form")!.getBoundingClientRect().top -
+    new DOMMatrix(getComputedStyle(element).transform).f,
+  ));
+  const restingTop = await buttonTop();
+  await button.click();
   try {
     await expect(page.getByRole("status")).toHaveText("거래를 저장하고 있습니다.");
     await expect(page.getByRole("button", { name: "저장 중…" })).toBeDisabled();
     await expect(page.getByLabel("금액 (원)")).toBeDisabled();
+    expect(await buttonTop()).toBe(restingTop);
     await page.locator("form").dispatchEvent("submit");
   } finally {
     response.resolve();
   }
 
   await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");
+  expect(await buttonTop()).toBe(restingTop);
   expect(requests).toEqual([transaction]);
   await expect(page.getByLabel("금액 (원)")).toHaveValue("");
   await expect(page.getByLabel("메모 (선택)")).toHaveValue("");
