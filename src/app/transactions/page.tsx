@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ExpenseDonut } from "./expense-donut";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
-import { currentMonthInKorea, getMonthRange, listMonthlyTransactions } from "../../lib/transactions/monthly";
+import { currentMonthInKorea, getMonthRange } from "../../lib/transactions/monthly";
+import { loadMonthlyComparison } from "../../lib/transactions/monthly-comparison";
 import { summarizeMonthlyExpenses } from "../../lib/transactions/monthly-expenses";
-import { summarizeMonthlyTransactions } from "../../lib/transactions/monthly-summary";
 
 const won = new Intl.NumberFormat("ko-KR");
 const currency = new Intl.NumberFormat("ko-KR", {
@@ -27,16 +27,16 @@ export default async function TransactionsPage({
   const defaultMonth = currentMonthInKorea();
   const selectedMonth = typeof month === "string" ? month : defaultMonth;
   const range = Array.isArray(month) ? null : getMonthRange(selectedMonth);
-  let transactions: Awaited<ReturnType<typeof listMonthlyTransactions>> | undefined;
+  let monthly: Awaited<ReturnType<typeof loadMonthlyComparison>> = {};
   if (range) {
     try {
-      transactions = await listMonthlyTransactions(getDatabaseClient(), range);
+      monthly = await loadMonthlyComparison(getDatabaseClient(), range);
     } catch {
-      // Keep connection and query details out of the response.
+      // Keep connection details out of the response.
     }
   }
 
-  const summary = transactions && summarizeMonthlyTransactions(transactions);
+  const { transactions, summary, comparison } = monthly;
   const expenses = transactions && summarizeMonthlyExpenses(transactions).map(({ category, amount, share }) => ({
     category,
     amount,
@@ -91,6 +91,12 @@ export default async function TransactionsPage({
                   </div>
                 ))}
               </dl>
+              {comparison && (
+                <div className="border-t border-divider pt-2 text-sm text-brand-text-muted">
+                  <h3 className="font-semibold">전월 대비</h3>
+                  {comparison.map(line => <p key={line}>{line}</p>)}
+                </div>
+              )}
             </section>
           )}
 
