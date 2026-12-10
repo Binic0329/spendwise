@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { createDatabaseClient } from "../../src/lib/db";
 import { getMonthRange, listMonthlyTransactions } from "../../src/lib/transactions/monthly";
+import { loadMonthlyComparison } from "../../src/lib/transactions/monthly-comparison";
 import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
 
 const db = createDatabaseClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
@@ -107,4 +108,39 @@ it("lists only the selected month, preserving calendar dates and a stable order 
   ]);
   expect(rows.map(row => row.date)).toEqual(["2037-02-28", "2037-02-28", "2037-02-28", "2037-02-01"]);
   expect(rows[0]).toMatchObject({ amount: sample.amount, type: sample.type, category: sample.category });
+});
+
+it("compares both months in the same snapshot when a transaction moves across the year boundary", async () => {
+  const id = trackedId();
+  const january = new Date("2095-01-01");
+  const december = new Date("2094-12-31");
+  const range = { start: january, end: new Date("2095-01-31") };
+  await db.transaction.create({
+    data: { id, date: january, type: "INCOME", category: "SALARY", amount: 10000 },
+  });
+  let moved = false;
+  const concurrentEdit = db.$extends({
+    query: {
+      transaction: {
+        async findMany({ args, query }) {
+          const rows = await query(args);
+          if (!moved && rows.some(row => row.id === id)) {
+            moved = true;
+            await db.transaction.update({ where: { id }, data: { date: december } });
+          }
+          return rows;
+        },
+      },
+    },
+  });
+
+  // The query extension preserves the runtime contract, but Prisma types extended clients separately.
+  const reader = concurrentEdit as unknown as Parameters<typeof loadMonthlyComparison>[0];
+  const duringEdit = await loadMonthlyComparison(reader, range);
+  expect(duringEdit.summary?.income).toBe(BigInt(10000));
+  expect(duringEdit.comparison).toEqual(["전월에 등록된 거래가 없습니다."]);
+
+  const afterEdit = await loadMonthlyComparison(db, range);
+  expect(afterEdit.summary?.income).toBe(BigInt(0));
+  expect(afterEdit.comparison).toEqual(["수입 10,000원 감소", "지출 0원 변동 없음"]);
 });

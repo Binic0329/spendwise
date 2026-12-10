@@ -12,7 +12,7 @@
 
 ## 자체 리뷰 발견 사항
 
-월 범위, 부호 처리, 실패 분리, 화면 배치와 고정 데이터 정리를 자체 검토했으며 확정한 결함은 없습니다. 독립 리뷰는 수행하지 않았습니다.
+월 범위, 부호 처리, 실패 분리, 화면 배치와 고정 데이터 정리를 자체 검토했으며 확정한 결함은 없습니다. 이 검토는 구현자의 자체 검토입니다. 별도 리뷰에서 거래가 두 달 사이로 이동하면 같은 거래를 양쪽 합계에 넣을 수 있다는 P2 지적이 들어왔습니다. PostgreSQL 통합 검사에서 기본 격리 수준으로 잘못된 ‘수입 0원 변동 없음’을 재현한 뒤, 두 조회의 격리 수준을 바꾸어 수정했습니다.
 
 ## 변경 파일과 목적
 
@@ -21,21 +21,23 @@
 | `src/app/transactions/page.tsx` | 현재 합계를 구한 뒤 비교 결과를 기존 요약 안에 표시합니다. |
 | `src/lib/transactions/monthly-comparison.ts` | 직전 달의 범위를 구하고 수입·지출 변화나 조회 안내를 반환합니다. |
 | `src/lib/transactions/monthly-comparison.test.ts` | 조회 예외와 빈 결과, 연도 경계의 실제 조회 인자를 검증합니다. |
+| `tests/integration/transactions.test.ts` | 두 조회 사이에 다른 연결로 거래일을 옮겨 스냅샷 일관성을 검증합니다. |
 | `tests/e2e-db/monthly-summary.spec.ts` | 다른 해의 거래가 포함된 고정 데이터로 월 선택 후 문구를 확인합니다. |
 
 ## 주요 코드와 데이터 흐름
 
-조회 월 선택 → 기존 함수로 월 경계와 현재 합계 계산 → 전월 조회 → 비교 문구 표시 순으로 동작합니다. 현재 조회가 실패하면 기존 오류를 표시합니다. 전월만 실패하면 현재 합계를 유지합니다.
+조회 월 선택 → 같은 트랜잭션에서 현재 월과 전월 조회 → 합계 계산과 문구 표시 순으로 동작합니다. 현재 조회가 실패하면 기존 오류를 표시합니다.
 
-`src/lib/transactions/monthly-comparison.ts:23-25` · 원문 발췌
+`src/lib/transactions/monthly-comparison.ts:28-31` · 원문 발췌
 
 ```ts
-    const rows = await listMonthlyTransactions(db, range);
-    if (!rows.length) return ["전월에 등록된 거래가 없습니다."];
-    const prior = summarizeMonthlyTransactions(rows);
+    prior = await db.$transaction(async tx => {
+      transactions = await listMonthlyTransactions(tx, range);
+      if (previousRange) return listMonthlyTransactions(tx, previousRange);
+    }, { isolationLevel: "RepeatableRead" });
 ```
 
-현재 월과 같은 방식으로 전월을 조회합니다. 결과가 비면 비교를 끝냅니다. 한 종류의 거래만 있는 달은 집계를 진행하며, 없는 종류의 금액은 0원입니다. `0001-01`은 입력 범위에 비교 대상이 없어 별도 안내합니다.
+두 조회가 같은 스냅샷을 사용합니다. 전월 조회가 실패해 트랜잭션이 종료돼도, 이미 읽은 현재 월의 거래로 요약을 표시합니다. `0001-01`은 입력 범위에 비교 대상이 없어 별도 안내합니다.
 
 ## 설계 결정과 대안
 
@@ -49,7 +51,7 @@
 | --- | --- |
 | `npm ci` | 잠금 파일로 설치하고 Prisma Client를 생성했습니다. |
 | `npm run lint`, `npm run typecheck` | 두 검사 모두 통과했습니다. |
-| `npm test`, `npm run test:db` | 단위 75개, PostgreSQL 통합 20개가 통과했습니다. |
+| `npm test`, `npm run test:db` | 단위 75개, PostgreSQL 통합 21개가 통과했습니다. |
 | `npm run test:e2e`, `npm run test:e2e:db` | 각 명령의 프로덕션 빌드가 성공했고 Chromium 검사 9개와 8개가 통과했습니다. |
 | `npm run report:test` | 보고서 도구 검사 3개가 통과했습니다. |
 
@@ -57,4 +59,4 @@
 
 ## 놓치기 쉬운 부분과 후속 조치
 
-두 달을 별도로 읽으므로 그 사이 거래를 수정하는 상황은 별도 검증이 필요합니다. 월 거래량이 많을 때의 응답 시간도 측정하지 않았습니다. 리뷰 시 월별 요약에서 수입·지출 방향을 금액과 함께 바로 읽을 수 있는지 확인해 주세요.
+1월의 유일한 수입 10,000원을 전년도 12월로 옮기는 통합 검사에서, 수정 도중 조회는 전월 거래 없음, 다음 조회는 수입 10,000원 감소로 표시됐습니다. 월 거래량이 많을 때의 응답 시간은 측정하지 않았습니다. 리뷰 시 월별 요약에서 수입·지출 방향을 금액과 함께 바로 읽을 수 있는지 확인해 주세요.

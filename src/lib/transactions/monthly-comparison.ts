@@ -9,25 +9,42 @@ function describeChange(delta: bigint) {
   return "0원 변동 없음";
 }
 
-export async function getMonthlyComparison(
-  db: Parameters<typeof listMonthlyTransactions>[0],
-  start: Date,
-  current: ReturnType<typeof summarizeMonthlyTransactions>,
+export async function loadMonthlyComparison(
+  db: {
+    $transaction<T>(
+      read: (tx: Parameters<typeof listMonthlyTransactions>[0]) => Promise<T>,
+      options: { isolationLevel: "RepeatableRead" },
+    ): Promise<T>;
+  },
+  range: NonNullable<ReturnType<typeof getMonthRange>>,
 ) {
-  const previous = new Date(start);
+  const previous = new Date(range.start);
   previous.setUTCMonth(previous.getUTCMonth() - 1);
-  const range = getMonthRange(previous.toISOString().slice(0, 7));
-  if (!range) return ["비교할 수 있는 전월이 없습니다."];
+  const previousRange = getMonthRange(previous.toISOString().slice(0, 7));
+  let transactions: Awaited<ReturnType<typeof listMonthlyTransactions>> | undefined;
+  let prior: typeof transactions;
 
   try {
-    const rows = await listMonthlyTransactions(db, range);
-    if (!rows.length) return ["전월에 등록된 거래가 없습니다."];
-    const prior = summarizeMonthlyTransactions(rows);
-    return [
-      `수입 ${describeChange(current.income - prior.income)}`,
-      `지출 ${describeChange(current.expense - prior.expense)}`,
-    ];
+    prior = await db.$transaction(async tx => {
+      transactions = await listMonthlyTransactions(tx, range);
+      if (previousRange) return listMonthlyTransactions(tx, previousRange);
+    }, { isolationLevel: "RepeatableRead" });
   } catch {
-    return ["전월 거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요."];
+    // The current rows remain usable even if the transaction rolled back.
   }
+
+  if (!transactions) return {};
+  const summary = summarizeMonthlyTransactions(transactions);
+  let comparison: string[];
+  if (!previousRange) comparison = ["비교할 수 있는 전월이 없습니다."];
+  else if (!prior) comparison = ["전월 거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요."];
+  else if (!prior.length) comparison = ["전월에 등록된 거래가 없습니다."];
+  else {
+    const previousSummary = summarizeMonthlyTransactions(prior);
+    comparison = [
+      `수입 ${describeChange(summary.income - previousSummary.income)}`,
+      `지출 ${describeChange(summary.expense - previousSummary.expense)}`,
+    ];
+  }
+  return { transactions, summary, comparison };
 }
