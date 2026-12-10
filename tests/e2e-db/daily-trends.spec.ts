@@ -71,6 +71,7 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     await page.getByRole("link", { name: "최근 30일" }).click();
     await expect(page).toHaveURL(/days=30&month=2025-01$/);
     await expect(page.getByRole("link", { name: "최근 30일" })).toHaveAttribute("aria-current", "page");
+    await expect(chart.getByRole("button")).toHaveCount(30);
     await page.getByRole("link", { name: "최근 30일" }).focus();
     await page.keyboard.press("Tab");
     await expect(chart.getByRole("button").last()).toBeFocused();

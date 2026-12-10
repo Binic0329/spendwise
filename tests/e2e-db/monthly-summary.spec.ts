@@ -64,7 +64,7 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);
       await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "100.0%"]);
 
-      await page.getByRole("link", { name: "거래 입력으로 돌아가기" }).click();
+      await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "거래 입력", exact: true }).click();
       await page.getByLabel("금액 (원)").fill("5000");
       await page.getByLabel("유형").selectOption("EXPENSE");
       await page.getByLabel("거래일").fill(addedDate);

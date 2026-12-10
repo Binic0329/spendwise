@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "../../../../generated/prisma/client";
+import { queueTransactionNotice } from "../../transaction-notice.server";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
 import { parseTransactionAmount, validateTransaction } from "../../../../lib/transactions/validation";
@@ -42,5 +43,7 @@ export async function saveTransactionEdit(
   }
 
   revalidatePath("/transactions");
-  redirect(`/transactions?month=${result.data.date.toISOString().slice(0, 7)}`);
+  const month = result.data.date.toISOString().slice(0, 7);
+  await queueTransactionNotice("edited", month);
+  redirect(`/transactions?month=${month}`);
 }

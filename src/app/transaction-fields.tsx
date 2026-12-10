@@ -5,7 +5,7 @@ import { categoryLabels, typeLabels } from "../lib/transactions/labels";
 export type TransactionFormValues = Record<"amount" | "type" | "date" | "category" | "memo", string>;
 export type TransactionField = keyof TransactionFormValues;
 
-const inputClass = "mt-1 block w-full rounded-lg border border-panel-border bg-panel-surface px-3 py-2 text-base text-brand-text aria-invalid:border-expense";
+const inputClass = "control mt-1.5 block w-full";
 
 export function TransactionFields({ values, errors, disabled, onChange }: {
   values: TransactionFormValues;
@@ -30,18 +30,18 @@ export function TransactionFields({ values, errors, disabled, onChange }: {
 
   function renderError(field: TransactionField) {
     const error = errors?.[field];
-    return error && <p id={`${field}-error`} className="mt-1 text-sm text-expense-text">{error}</p>;
+    return error && <p id={`${field}-error`} className="mt-1.5 text-sm text-danger">{error}</p>;
   }
 
   return (
-    <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
+    <fieldset disabled={disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
       <div>
-        <label htmlFor="amount" className="font-medium">금액 (원)</label>
+        <label htmlFor="amount" className="text-sm font-semibold text-secondary">금액 (원)</label>
         <input {...inputProps("amount")} inputMode="numeric" required />
         {renderError("amount")}
       </div>
       <div>
-        <label htmlFor="type" className="font-medium">유형</label>
+        <label htmlFor="type" className="text-sm font-semibold text-secondary">유형</label>
         <select {...inputProps("type")} required>
           <option value="">선택해 주세요</option>
           {Object.values(TransactionType).map(type => <option key={type} value={type}>{typeLabels[type]}</option>)}
@@ -49,12 +49,12 @@ export function TransactionFields({ values, errors, disabled, onChange }: {
         {renderError("type")}
       </div>
       <div>
-        <label htmlFor="date" className="font-medium">거래일</label>
+        <label htmlFor="date" className="text-sm font-semibold text-secondary">거래일</label>
         <input {...inputProps("date")} type="date" required />
         {renderError("date")}
       </div>
       <div>
-        <label htmlFor="category" className="font-medium">카테고리</label>
+        <label htmlFor="category" className="text-sm font-semibold text-secondary">카테고리</label>
         <select {...inputProps("category")} required>
           <option value="">선택해 주세요</option>
           {Object.values(Category).map(category => <option key={category} value={category}>{categoryLabels[category]}</option>)}
@@ -62,9 +62,9 @@ export function TransactionFields({ values, errors, disabled, onChange }: {
         {renderError("category")}
       </div>
       <div className="sm:col-span-2">
-        <label htmlFor="memo" className="font-medium">메모 (선택)</label>
+        <label htmlFor="memo" className="text-sm font-semibold text-secondary">메모 (선택)</label>
         <textarea {...inputProps("memo")} rows={3} />
-        <p id="memo-hint" className="mt-1 text-sm text-brand-text-muted">앞뒤 공백을 제외하고 최대 500자까지 입력할 수 있습니다.</p>
+        <p id="memo-hint" className="mt-1.5 text-sm leading-relaxed text-muted">앞뒤 공백을 제외하고 최대 500자까지 입력할 수 있습니다.</p>
         {renderError("memo")}
       </div>
     </fieldset>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
 
 const won = new Intl.NumberFormat("ko-KR");
 const zero = BigInt(0);
@@ -23,15 +23,15 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
 
   return (
     <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
-      <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-md border border-divider bg-control-surface px-3 py-2 text-xs tabular-nums sm:text-sm">
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg bg-canvas px-3 py-2.5 text-sm tabular-nums">
         <time dateTime={activeDay.date} className="font-semibold">{activeDay.date}</time>
-        <span className="text-income-text">수입 <strong>{won.format(activeDay.income)}원</strong></span>
-        <span className="text-expense-text">지출 <strong>{won.format(activeDay.expense)}원</strong></span>
+        <span className="text-income">수입 <strong>{won.format(activeDay.income)}원</strong></span>
+        <span className="text-expense">지출 <strong>{won.format(activeDay.expense)}원</strong></span>
       </div>
       <p id={keyboardHintId} className="sr-only">왼쪽과 오른쪽 방향키로 날짜를 이동합니다.</p>
       <div className="overflow-x-auto" role="group" aria-label="날짜별 수입·지출 막대그래프" aria-describedby={keyboardHintId}>
         <div className={`flex items-end gap-2 ${days.length === 30 ? "min-w-[40rem]" : ""}`}>
-          <div aria-hidden="true" className={`mb-7 flex h-44 shrink-0 flex-col text-right text-[10px] tabular-nums text-brand-text-muted sm:h-56 sm:text-xs ${tickAlignment}`}>
+          <div aria-hidden="true" className={`mb-7 flex h-44 shrink-0 flex-col text-right text-xs tabular-nums text-muted sm:h-56 sm:text-xs ${tickAlignment}`}>
             {ticks.map(tick => <span key={tick}>{won.format(tick)}원</span>)}
           </div>
           <div className="relative grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
@@ -50,6 +50,7 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
                   ref={element => { dateButtons.current[index] = element; }}
                   aria-pressed={isSelected}
                   tabIndex={isSelected ? 0 : -1}
+                  style={{ "--bar-delay": `${Math.min(index, 7) * 12}ms` } as CSSProperties}
                   onKeyDown={event => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                     event.preventDefault();
@@ -65,19 +66,19 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
                     if (event.pointerType === "mouse") setHoveredDate(day.date);
                   }}
                   onPointerLeave={() => setHoveredDate(undefined)}
-                  className="relative flex min-w-0 cursor-pointer flex-col items-center rounded-sm focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-text"
+                  className="relative flex min-w-0 cursor-pointer flex-col items-center rounded-sm focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 >
-                  <span className={`flex h-44 w-full items-end justify-center gap-px px-0.5 motion-safe:transition-colors motion-safe:duration-150 sm:h-56 sm:gap-0.5 ${isToday ? "bg-brand-highlight/75" : isActive ? "bg-chart-hover" : ""}`}>
+                  <span className={`flex h-44 w-full items-end justify-center gap-px px-0.5 motion-safe:transition-colors motion-safe:duration-(--motion-hover) motion-safe:ease-(--motion-ease) sm:h-56 sm:gap-0.5 ${isToday ? "bg-selected" : isActive ? "bg-canvas" : ""}`}>
                     {bars.map(({ key, label, color }) => (
                       <span
                         key={key}
                         title={`${day.date} ${label} ${won.format(day[key])}원`}
-                        className={`daily-trends-bar w-full max-w-5 rounded-t-[4px] motion-safe:transition-[filter] motion-safe:duration-150 ${color} ${isActive ? "brightness-105" : ""}`}
+                        className={`daily-trends-bar w-full max-w-5 rounded-t-sm ${color}`}
                         style={{ height: upperTick === zero ? 0 : `${Number(day[key]) / Number(upperTick) * 100}%` }}
                       />
                     ))}
                   </span>
-                  <span className={`h-7 pt-2 text-[10px] whitespace-nowrap tabular-nums sm:text-xs ${isToday || isActive ? "font-semibold text-brand-text" : "text-brand-text-muted"}`}>
+                  <span className={`h-7 pt-2 text-xs whitespace-nowrap tabular-nums ${isToday || isActive ? "font-semibold text-accent" : "text-muted"}`}>
                     {isToday ? "오늘" : (days.length === 7 || index % 5 === 0) && day.date.slice(5).replace("-", "/")}
                   </span>
                 </button>
@@ -86,6 +87,7 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
           </div>
         </div>
       </div>
+      {days.length === 30 && <p className="mt-2 text-xs text-muted lg:hidden">차트를 좌우로 밀어 날짜를 확인할 수 있습니다.</p>}
     </div>
   );
 }

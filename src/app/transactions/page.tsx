@@ -1,6 +1,9 @@
 import Form from "next/form";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ExpenseDonut } from "./expense-donut";
+import { TransactionNotice } from "./transaction-notice";
+import { transactionNoticeCookie } from "./transaction-notice.server";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange } from "../../lib/transactions/monthly";
@@ -27,37 +30,21 @@ export default async function TransactionsPage({
   const defaultMonth = currentMonthInKorea();
   const selectedMonth = typeof month === "string" ? month : defaultMonth;
   const range = Array.isArray(month) ? null : getMonthRange(selectedMonth);
-  let monthly: Awaited<ReturnType<typeof loadMonthlyComparison>> = {};
-  if (range) {
-    try {
-      monthly = await loadMonthlyComparison(getDatabaseClient(), range);
-    } catch {
-      // Keep connection details out of the response.
-    }
-  }
-
-  const { transactions, summary, comparison } = monthly;
-  const expenses = transactions && summarizeMonthlyExpenses(transactions).map(({ category, amount, share }) => ({
-    category,
-    amount,
-    label: categoryLabels[category],
-    formattedAmount: `${won.format(amount)}원`,
-    formattedShare: percent.format(share),
-  }));
 
   return (
-    <main className="min-h-screen px-4 py-8 text-brand-text sm:px-6 sm:py-12">
-      <div className="mx-auto w-full max-w-xl space-y-6">
-        <header className="space-y-2">
-          <Link href="/" className="text-sm font-semibold text-brand-text underline underline-offset-4">거래 입력으로 돌아가기</Link>
-          <h1 className="text-3xl font-bold tracking-tight">월별 거래 목록</h1>
-          <Link href={range ? `/transactions/trends?month=${selectedMonth}` : "/transactions/trends"} prefetch={false} className="inline-block text-sm font-semibold text-brand-text underline underline-offset-4">수입·지출 추이 보기</Link>
-        </header>
+    <main id="main-content" tabIndex={-1} className="app-page">
+      <section aria-label="월별 거래 조회" className="space-y-6">
+        <header className="motion-entry flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div>
+            <h1 className="page-title">월별 거래 목록</h1>
+            <Link href={range ? `/transactions/trends?month=${selectedMonth}` : "/transactions/trends"} prefetch={false} className="app-link">
+              수입·지출 추이 보기 <span aria-hidden="true" className="motion-arrow">→</span>
+            </Link>
+          </div>
 
-        <section aria-label="월별 거래 조회" className="space-y-5 rounded-2xl border border-panel-border bg-panel-surface p-5 sm:p-8">
-          <Form action="/transactions" prefetch={false} className="flex flex-wrap items-end gap-3">
-            <div>
-              <label htmlFor="month" className="block text-sm font-medium">조회 월</label>
+          <Form action="/transactions" prefetch={false} className="flex max-w-full items-end gap-2">
+            <div className="min-w-0">
+              <label htmlFor="month" className="mb-1.5 block text-sm font-medium text-secondary">조회 월</label>
               <input
                 key={selectedMonth}
                 id="month"
@@ -70,112 +57,168 @@ export default async function TransactionsPage({
                 min="0001-01"
                 max="9999-12"
                 defaultValue={range ? selectedMonth : defaultMonth}
-                className="mt-1 block w-44 max-w-full rounded-lg border border-panel-border px-3 py-2"
+                className="control block w-44"
               />
             </div>
-            <button type="submit" className="rounded-lg bg-brand-accent px-4 py-2 font-semibold text-brand-action hover:bg-brand-highlight">조회</button>
+            <button type="submit" className="button button-primary shrink-0">조회</button>
           </Form>
+        </header>
 
-          {summary && (
-            <section aria-labelledby="monthly-summary-title" className="space-y-2 rounded-lg bg-control-surface p-4">
-              <h2 id="monthly-summary-title" className="font-semibold">월별 요약</h2>
-              <dl className="grid gap-3 sm:grid-cols-3">
-                {([
-                  ["수입 합계", summary.income],
-                  ["지출 합계", summary.expense],
-                  ["순액", summary.net],
-                ] as const).map(([label, amount]) => (
-                  <div key={label} className="min-w-0">
-                    <dt className="text-sm text-brand-text-muted">{label}</dt>
-                    <dd className="break-words font-semibold tabular-nums">{won.format(amount)}원</dd>
-                  </div>
-                ))}
-              </dl>
-              {comparison && (
-                <div className="border-t border-divider pt-2 text-sm text-brand-text-muted">
-                  <h3 className="font-semibold">전월 대비</h3>
-                  {comparison.map(line => <p key={line}>{line}</p>)}
-                </div>
-              )}
-            </section>
+        {range ? (
+          <Suspense key={selectedMonth} fallback={<MonthlyLoading />}>
+            <MonthlyResults month={selectedMonth} range={range} />
+          </Suspense>
+        ) : (
+          <p role="alert" className="feedback feedback-danger">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
+        )}
+      </section>
+      <TransactionNotice key={selectedMonth} month={selectedMonth} cookieName={transactionNoticeCookie} />
+    </main>
+  );
+}
+
+function MonthlyLoading() {
+  return (
+    <div role="status" className="motion-loading space-y-6">
+      <span className="sr-only">월별 거래를 불러오고 있습니다.</span>
+      <div aria-hidden="true" className="panel panel-pad">
+        <div className="motion-skeleton mb-4 h-6 w-24" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="motion-skeleton h-19 sm:h-23" />
+          <div className="motion-skeleton h-19 sm:h-23" />
+          <div className="motion-skeleton col-span-2 h-19 sm:col-span-1 sm:h-23" />
+        </div>
+        <div className="motion-skeleton mt-4 h-7 w-1/2" />
+      </div>
+      <div aria-hidden="true" className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.56fr)]">
+        <div className="panel panel-pad space-y-4">
+          <div className="motion-skeleton h-6 w-24" />
+          <div className="motion-skeleton h-44" />
+        </div>
+        <div className="panel panel-pad">
+          <div className="motion-skeleton mb-4 h-6 w-28" />
+          <div className="motion-skeleton mx-auto size-40 rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function MonthlyResults({ month: selectedMonth, range }: {
+  month: string;
+  range: NonNullable<ReturnType<typeof getMonthRange>>;
+}) {
+  let monthly: Awaited<ReturnType<typeof loadMonthlyComparison>> = {};
+  try {
+    monthly = await loadMonthlyComparison(getDatabaseClient(), range);
+  } catch {
+    // Keep connection details out of the response.
+  }
+
+  const { transactions, summary, comparison } = monthly;
+  const expenses = transactions && summarizeMonthlyExpenses(transactions).map(({ category, amount, share }) => ({
+    category,
+    amount,
+    label: categoryLabels[category],
+    formattedAmount: `${won.format(amount)}원`,
+    formattedShare: percent.format(share),
+  }));
+
+  return (
+    <div className="space-y-6">
+      {summary && (
+        <section aria-labelledby="monthly-summary-title" className="panel panel-pad motion-entry motion-step-1">
+          <h2 id="monthly-summary-title" className="section-title mb-4">월별 요약</h2>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {([
+              ["수입 합계", summary.income, "bg-income", "bg-income-surface", "text-income"],
+              ["지출 합계", summary.expense, "bg-expense", "bg-expense-surface", "text-expense"],
+              ["순액", summary.net, "bg-primary", "bg-canvas col-span-2 sm:col-span-1", "text-ink"],
+            ] as const).map(([label, amount, indicator, surface, valueColor]) => (
+              <div key={label} className={`min-w-0 rounded-lg p-3 sm:p-4 ${surface}`}>
+                <dt className="flex items-center gap-2 text-sm font-medium text-secondary">
+                  <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${indicator}`} />
+                  {label}
+                </dt>
+                <dd className={`metric mt-1 ${valueColor}`}>{won.format(amount)}<span className="ml-1 text-sm font-medium text-muted">원</span></dd>
+              </div>
+            ))}
+          </dl>
+          {comparison && (
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-muted">
+              <h3 className="font-semibold text-secondary">전월 대비</h3>
+              {comparison.map(line => <p key={line} className="tabular-nums">{line}</p>)}
+            </div>
           )}
+        </section>
+      )}
 
-          {expenses && (
-            <section aria-labelledby="monthly-expenses-title" className="space-y-2 rounded-lg bg-control-surface p-4">
-              <h2 id="monthly-expenses-title" className="font-semibold">카테고리별 지출</h2>
-              {expenses.length === 0 ? (
-                <p className="text-sm text-brand-text-muted">이 달에는 지출이 없습니다.</p>
-              ) : (
-                <>
-                  <ExpenseDonut key={selectedMonth} expenses={expenses} />
-                  <div className="overflow-x-auto">
-                    <table aria-labelledby="monthly-expenses-title" aria-describedby="monthly-expenses-rounding" className="w-full text-left text-sm">
-                      <thead className="border-b border-panel-border text-brand-text-muted">
-                        <tr>
-                          <th scope="col" className="py-2 pr-2">카테고리</th>
-                          <th scope="col" className="py-2 pr-2 text-right">지출 금액</th>
-                          <th scope="col" className="py-2 text-right">지출 비율</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-divider">
-                        {expenses.map(({ category, label, formattedAmount, formattedShare }) => (
-                          <tr key={category}>
-                            <th scope="row" className="py-2 pr-2 font-medium">{label}</th>
-                            <td className="py-2 pr-2 text-right tabular-nums">{formattedAmount}</td>
-                            <td className="py-2 text-right tabular-nums">{formattedShare}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p id="monthly-expenses-rounding" className="text-sm text-brand-text-muted">
-                    비율은 소수점 첫째 자리까지 반올림하므로 합이 100%와 다를 수 있습니다.
-                  </p>
-                </>
-              )}
-            </section>
-          )}
-
-          {!range ? (
-            <p role="alert" className="text-sm text-expense-text">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
-          ) : !transactions ? (
-            <p role="alert" className="text-sm text-expense-text">거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
-          ) : transactions.length === 0 ? (
-            <p className="text-sm text-brand-text-muted">{selectedMonth}에 등록된 거래가 없습니다.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <caption className="pb-2 text-left font-medium">{selectedMonth} 거래 내역</caption>
-                <thead className="border-b border-panel-border text-brand-text-muted">
-                  <tr>
-                    <th scope="col" className="py-2 pr-2">거래일</th>
-                    <th scope="col" className="py-2 pr-2">유형</th>
-                    <th scope="col" className="py-2 pr-2">카테고리</th>
-                    <th scope="col" className="py-2 text-right">금액</th>
-                    <th scope="col" className="py-2 pl-2 text-right">관리</th>
+      {!transactions ? (
+        <p role="alert" className="feedback feedback-danger">거래를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.56fr)]">
+          <section aria-labelledby="transaction-list-title" className="panel motion-entry motion-step-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-4 sm:px-6">
+              <h2 id="transaction-list-title" className="section-title">거래 내역</h2>
+              <p className="text-sm tabular-nums text-muted">{selectedMonth} · {transactions.length}건</p>
+            </div>
+            {transactions.length === 0 ? (
+              <p className="border-t border-line px-4 py-5 text-sm text-muted sm:px-6">{selectedMonth}에 등록된 거래가 없습니다.</p>
+            ) : (
+              <table role="table" aria-labelledby="transaction-list-title" className="data-table ledger-table">
+                <caption className="sr-only">{selectedMonth} 거래 내역</caption>
+                <thead role="rowgroup" className="sr-only text-muted sm:not-sr-only">
+                  <tr role="row" className="border-y border-line bg-canvas">
+                    <th scope="col" role="columnheader" className="py-2.5 pl-6 pr-2 font-medium">거래일</th>
+                    <th scope="col" role="columnheader" className="py-2.5 pr-2 font-medium">유형</th>
+                    <th scope="col" role="columnheader" className="py-2.5 pr-2 font-medium">카테고리</th>
+                    <th scope="col" role="columnheader" className="py-2.5 pr-2 text-right font-medium">금액</th>
+                    <th scope="col" role="columnheader" className="py-2.5 pr-4 text-right font-medium">관리</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-divider">
+                <tbody role="rowgroup" className="divide-y divide-line border-t border-line sm:border-0">
                   {transactions.map(transaction => (
-                    <tr key={transaction.id}>
-                      <td className="whitespace-nowrap py-3 pr-2"><time dateTime={transaction.date}>{transaction.date}</time></td>
-                      <td className="py-3 pr-2">{typeLabels[transaction.type]}</td>
-                      <td className="py-3 pr-2">{categoryLabels[transaction.category]}</td>
-                      <td className="whitespace-nowrap py-3 text-right tabular-nums">{currency.format(transaction.amount)}</td>
-                      <td className="whitespace-nowrap py-3 pl-2 text-right">
-                        <div className="flex justify-end gap-2">
-                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="rounded-md bg-income-surface px-2 py-1 font-semibold text-income-text hover:bg-income-heading hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">수정</Link>
-                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="rounded-md bg-expense-surface px-2 py-1 font-semibold text-expense-text hover:bg-expense-heading hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">삭제</Link>
+                    <tr role="row" key={transaction.id} className="hover:bg-canvas/60">
+                      <td role="cell" className="ledger-date whitespace-nowrap text-xs tabular-nums text-muted sm:py-2 sm:pl-6 sm:pr-2 sm:text-sm">
+                        <time dateTime={transaction.date}>{transaction.date}</time>
+                      </td>
+                      <td role="cell" className="ledger-type sm:py-2 sm:pr-2">
+                        <span className={`inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ${transaction.type === "INCOME" ? "bg-income-surface text-income" : "bg-expense-surface text-expense"}`}>
+                          {typeLabels[transaction.type]}
+                        </span>
+                      </td>
+                      <td role="cell" className="ledger-category font-semibold wrap-anywhere sm:py-2 sm:pr-2">{categoryLabels[transaction.category]}</td>
+                      <td role="cell" className={`ledger-amount text-right font-semibold wrap-anywhere tabular-nums sm:py-2 sm:pr-2 ${transaction.type === "INCOME" ? "text-income" : "text-expense"}`}>{currency.format(transaction.amount)}</td>
+                      <td role="cell" className="ledger-actions sm:pr-3">
+                        <div className="flex justify-end">
+                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="row-action">수정</Link>
+                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="row-action row-action-danger">삭제</Link>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            )}
+          </section>
+
+          {expenses && (
+            <section aria-labelledby="monthly-expenses-title" className="panel panel-pad motion-entry motion-step-3 space-y-3">
+              <h2 id="monthly-expenses-title" className="section-title">카테고리별 지출</h2>
+              {expenses.length === 0 ? (
+                <p className="text-sm text-muted">이 달에는 지출이 없습니다.</p>
+              ) : (
+                <>
+                  <ExpenseDonut key={selectedMonth} expenses={expenses} />
+                  <p id="monthly-expenses-rounding" className="text-xs leading-relaxed text-muted">
+                    비율은 소수점 첫째 자리까지 반올림하므로 합이 100%와 다를 수 있습니다.
+                  </p>
+                </>
+              )}
+            </section>
           )}
-        </section>
-      </div>
-    </main>
+        </div>
+      )}
+    </div>
   );
 }

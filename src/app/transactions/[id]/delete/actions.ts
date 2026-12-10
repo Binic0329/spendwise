@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "../../../../generated/prisma/client";
+import { queueTransactionNotice } from "../../transaction-notice.server";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
 import { getMonthRange } from "../../../../lib/transactions/monthly";
@@ -28,5 +29,7 @@ export async function deleteTransaction(
   }
 
   revalidatePath("/transactions");
-  redirect(getMonthRange(month) ? `/transactions?month=${month}` : "/transactions");
+  const returnMonth = getMonthRange(month) ? month : "";
+  await queueTransactionNotice("deleted", returnMonth);
+  redirect(returnMonth ? `/transactions?month=${returnMonth}` : "/transactions");
 }
