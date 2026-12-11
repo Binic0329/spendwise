@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate deploy",
     "test:db": "node scripts/test-db.mjs",
     "db:env": "node scripts/setup-db-env.mjs",
+    "db:pilot": "node scripts/setup-pilot.mjs",
     "report:pdf": "node scripts/reports/pdf.mjs",
     "report:check": "node scripts/reports/check.mjs",
     "report:test": "node --test scripts/reports/report.test.mjs"
@@ -24,6 +25,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "1.7.30",
     "dotenv": "^17.2.3",
     "next": "16.4.5",
     "pg": "^8.23.1",

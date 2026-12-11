@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createDatabaseClient } from "../../src/lib/db";
 import { getMonthRange, listMonthlyTransactions } from "../../src/lib/transactions/monthly";
 import { loadMonthlyComparison } from "../../src/lib/transactions/monthly-comparison";
 import { requireTestDatabaseUrl } from "../../scripts/test-database.mjs";
 
 const db = createDatabaseClient(requireTestDatabaseUrl(process.env.TEST_DATABASE_URL));
+const ownerId = randomUUID();
+beforeAll(async () => {
+  await db.user.create({ data: { id: ownerId, name: "Integration test", email: `${ownerId}@spendwise.invalid` } });
+});
 const createdIds: string[] = [];
 const sample = {
   type: "EXPENSE" as const,
@@ -19,7 +23,13 @@ afterEach(async () => {
   await db.transaction.deleteMany({ where: { id: { in: createdIds } } });
   createdIds.length = 0;
 });
-afterAll(async () => { await db.$disconnect(); });
+afterAll(async () => {
+  try {
+    await db.user.deleteMany({ where: { id: ownerId } });
+  } finally {
+    await db.$disconnect();
+  }
+});
 
 function trackedId() {
   const id = randomUUID();
@@ -94,13 +104,13 @@ it("lists only the selected month, preserving calendar dates and a stable order 
   ];
   await db.transaction.createMany({
     data: fixtures.map(({ id, date, createdAt }) => ({
-      ...sample, id, date: new Date(date), createdAt: new Date(createdAt),
+      ...sample, ownerId, id, date: new Date(date), createdAt: new Date(createdAt),
     })),
   });
 
   const range = getMonthRange("2037-02");
   if (!range) throw new Error("Expected a valid month range.");
-  const rows = await listMonthlyTransactions(db, range);
+  const rows = await listMonthlyTransactions(db, range, ownerId);
   expect(rows.map(row => row.id)).toEqual([
     ...[fixtures[3].id, fixtures[4].id].sort().reverse(),
     fixtures[2].id,
@@ -116,7 +126,7 @@ it("compares both months in the same snapshot when a transaction moves across th
   const december = new Date("2094-12-31");
   const range = { start: january, end: new Date("2095-01-31") };
   await db.transaction.create({
-    data: { id, date: january, type: "INCOME", category: "SALARY", amount: 10000 },
+    data: { id, ownerId, date: january, type: "INCOME", category: "SALARY", amount: 10000 },
   });
   let moved = false;
   const concurrentEdit = db.$extends({
@@ -136,11 +146,11 @@ it("compares both months in the same snapshot when a transaction moves across th
 
   // The query extension preserves the runtime contract, but Prisma types extended clients separately.
   const reader = concurrentEdit as unknown as Parameters<typeof loadMonthlyComparison>[0];
-  const duringEdit = await loadMonthlyComparison(reader, range);
+  const duringEdit = await loadMonthlyComparison(reader, range, ownerId);
   expect(duringEdit.summary?.income).toBe(BigInt(10000));
   expect(duringEdit.comparison).toEqual(["전월에 등록된 거래가 없습니다."]);
 
-  const afterEdit = await loadMonthlyComparison(db, range);
+  const afterEdit = await loadMonthlyComparison(db, range, ownerId);
   expect(afterEdit.summary?.income).toBe(BigInt(0));
   expect(afterEdit.comparison).toEqual(["수입 10,000원 감소", "지출 0원 변동 없음"]);
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SelectionIndicator } from "../../selection-indicator";
 import { DailyTrendsChart } from "./daily-trends-chart";
+import { requirePilotUser } from "../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../lib/db";
 import { getDailyTrends, recentDateRange } from "../../../lib/transactions/daily-trends";
 import { getMonthRange } from "../../../lib/transactions/monthly";
@@ -30,6 +31,7 @@ export default async function TransactionTrendsPage({
 }: {
   searchParams: Promise<{ days?: string | string[]; month?: string | string[] }>;
 }) {
+  const { id: ownerId } = await requirePilotUser();
   const { days, month } = await searchParams;
   const returnMonth = typeof month === "string" && getMonthRange(month) ? month : undefined;
   const period = days === "30" ? 30 : 7;
@@ -71,7 +73,7 @@ export default async function TransactionTrendsPage({
 
 
       <Suspense key={`${period}-${lastDate}`} fallback={<TrendsLoading />}>
-        <TrendsResults range={range} period={period} lastDate={lastDate} />
+        <TrendsResults range={range} period={period} lastDate={lastDate} ownerId={ownerId} />
       </Suspense>
     </main>
   );
@@ -94,14 +96,15 @@ function TrendsLoading() {
   );
 }
 
-async function TrendsResults({ range, period, lastDate }: {
+async function TrendsResults({ range, period, lastDate, ownerId }: {
   range: ReturnType<typeof recentDateRange>;
   period: number;
   lastDate: string;
+  ownerId: string;
 }) {
   let trends: Awaited<ReturnType<typeof getDailyTrends>> | undefined;
   try {
-    trends = await getDailyTrends(getDatabaseClient(), range);
+    trends = await getDailyTrends(getDatabaseClient(), range, ownerId);
   } catch {
     // Keep connection and query details out of the response.
   }

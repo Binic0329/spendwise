@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePilotUser } from "../../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
 import { categoryLabels, typeLabels } from "../../../../lib/transactions/labels";
@@ -7,11 +8,11 @@ import { DeleteTransactionForm } from "./delete-form";
 
 const currency = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 
-async function loadTransaction(id: string) {
+async function loadTransaction(id: string, ownerId: string) {
   if (!isTransactionId(id)) return { transaction: null };
   try {
     const transaction = await getDatabaseClient().transaction.findUnique({
-      where: { id },
+      where: { id, ownerId },
       select: { date: true, amount: true, type: true, category: true },
     });
     return { transaction };
@@ -25,7 +26,8 @@ export default async function DeleteTransactionPage({ params, searchParams }: {
   searchParams: Promise<{ month?: string | string[] }>;
 }) {
   const [{ id }, { month: requestedMonth }] = await Promise.all([params, searchParams]);
-  const result = await loadTransaction(id);
+  const { id: ownerId } = await requirePilotUser();
+  const result = await loadTransaction(id, ownerId);
   const transaction = result.transaction;
   const date = transaction?.date.toISOString().slice(0, 10);
   const month = typeof requestedMonth === "string" && getMonthRange(requestedMonth)

@@ -24,9 +24,10 @@ export function currentMonthInKorea(now = new Date()) {
 export async function listMonthlyTransactions(
   db: Pick<PrismaClient, "transaction">,
   range: NonNullable<ReturnType<typeof getMonthRange>>,
+  ownerId: string,
 ) {
   const rows = await db.transaction.findMany({
-    where: { date: { gte: range.start, lte: range.end } },
+    where: { ownerId, date: { gte: range.start, lte: range.end } },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
     select: { id: true, date: true, amount: true, type: true, category: true },
   });

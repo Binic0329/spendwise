@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { expect, test as base } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test as base } from "./pilot-fixture";
 import pg from "pg";
 import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
@@ -8,7 +9,7 @@ const listPath = "/transactions?month=2038-06";
 const currency = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 
 const test = base.extend<{ transaction: { db: pg.Client; id: string; amount: number } }>({
-  transaction: async ({}, runTest) => {
+  transaction: async ({ ownerId }, runTest) => {
     const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
     const db = new pg.Client({ connectionString: databaseUrl });
     const id = randomUUID();
@@ -17,9 +18,9 @@ const test = base.extend<{ transaction: { db: pg.Client; id: string; amount: num
     try {
       expect((await db.query("SELECT current_database() AS name")).rows[0].name).toBe(new URL(databaseUrl).pathname.slice(1));
       await db.query(
-        `INSERT INTO "Transaction" (id, type, amount, date, category)
-         VALUES ($1::uuid, 'EXPENSE', $2, $3::date, 'FOOD')`,
-        [id, amount, date],
+        `INSERT INTO "Transaction" (id, type, amount, date, category, "ownerId")
+         VALUES ($1::uuid, 'EXPENSE', $2, $3::date, 'FOOD', $4)`,
+        [id, amount, date, ownerId],
       );
       try {
         await runTest({ db, id, amount });

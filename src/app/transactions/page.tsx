@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ExpenseDonut } from "./expense-donut";
 import { TransactionNotice } from "./transaction-notice";
 import { transactionNoticeCookie } from "./transaction-notice.server";
+import { requirePilotUser } from "../../lib/pilot-session";
 import { getDatabaseClient } from "../../lib/db";
 import { categoryLabels, typeLabels } from "../../lib/transactions/labels";
 import { currentMonthInKorea, getMonthRange } from "../../lib/transactions/monthly";
@@ -26,6 +27,7 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<{ month?: string | string[] }>;
 }) {
+  const { id: ownerId } = await requirePilotUser();
   const { month } = await searchParams;
   const defaultMonth = currentMonthInKorea();
   const selectedMonth = typeof month === "string" ? month : defaultMonth;
@@ -66,7 +68,7 @@ export default async function TransactionsPage({
 
         {range ? (
           <Suspense key={selectedMonth} fallback={<MonthlyLoading />}>
-            <MonthlyResults month={selectedMonth} range={range} />
+            <MonthlyResults month={selectedMonth} range={range} ownerId={ownerId} />
           </Suspense>
         ) : (
           <p role="alert" className="feedback feedback-danger">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
@@ -104,13 +106,14 @@ function MonthlyLoading() {
   );
 }
 
-async function MonthlyResults({ month: selectedMonth, range }: {
+async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
   month: string;
+  ownerId: string;
   range: NonNullable<ReturnType<typeof getMonthRange>>;
 }) {
   let monthly: Awaited<ReturnType<typeof loadMonthlyComparison>> = {};
   try {
-    monthly = await loadMonthlyComparison(getDatabaseClient(), range);
+    monthly = await loadMonthlyComparison(getDatabaseClient(), range, ownerId);
   } catch {
     // Keep connection details out of the response.
   }
@@ -203,7 +206,7 @@ async function MonthlyResults({ month: selectedMonth, range }: {
           </section>
 
           {expenses && (
-            <section aria-labelledby="monthly-expenses-title" className="panel panel-pad motion-entry motion-step-3 space-y-3">
+            <section id="monthly-expenses" aria-labelledby="monthly-expenses-title" className="panel panel-pad motion-entry motion-step-3 space-y-3">
               <h2 id="monthly-expenses-title" className="section-title">카테고리별 지출</h2>
               {expenses.length === 0 ? (
                 <p className="text-sm text-muted">이 달에는 지출이 없습니다.</p>

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./pilot-fixture";
 
 const transaction = {
   amount: 12500,
@@ -31,7 +32,7 @@ test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁
     await route.fulfill({ status: 201, json: { data: transaction } });
   });
 
-  await page.goto("/");
+  await page.goto("/transactions/new");
   await fillTransaction(page);
   const button = page.locator('form button[type="submit"]');
   const buttonTop = () => button.evaluate(element => Math.round(
@@ -65,7 +66,7 @@ test("잘못된 금액과 501 코드 포인트 메모에 항목별 오류를 표
     await route.abort();
   });
 
-  await page.goto("/");
+  await page.goto("/transactions/new");
   await fillTransaction(page);
   await page.getByLabel("금액 (원)").fill("0");
   await page.getByLabel("메모 (선택)").fill(transaction.memo + "😀");
@@ -85,7 +86,7 @@ test("서버 오류를 표시하고 모든 입력값을 유지합니다", async 
     json: { error: { code: "INTERNAL_ERROR", message } },
   }));
 
-  await page.goto("/");
+  await page.goto("/transactions/new");
   await fillTransaction(page);
   await page.getByRole("button", { name: "거래 저장" }).click();
 
@@ -100,7 +101,7 @@ test.describe("JavaScript가 꺼진 브라우저", () => {
   test.use({ javaScriptEnabled: false });
 
   test("브라우저 기본 제출로 거래 정보가 URL에 들어가지 않도록 폼을 비활성화합니다", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/transactions/new");
 
     await expect(page.locator("form")).toHaveAttribute("method", "post");
     await expect(page.getByLabel("금액 (원)")).toBeDisabled();

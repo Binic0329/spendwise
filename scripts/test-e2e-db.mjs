@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { config } from "dotenv";
 import pg from "pg";
 import { requireTestDatabaseUrl } from "./test-database.mjs";
@@ -20,6 +20,8 @@ async function run() {
         ...process.env,
         DATABASE_URL: databaseUrl.href,
         SPENDWISE_E2E_DATABASE_URL: databaseUrl.href,
+        BETTER_AUTH_URL: "http://127.0.0.1:3100",
+        BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
       };
       for (const args of [
         ["node_modules/prisma/build/index.js", "migrate", "deploy"],
