@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./pilot-fixture";
 import pg from "pg";
 import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 test.use({ hasTouch: true });
 
-test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 일치합니다", async ({ page }) => {
+test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 일치합니다", async ({ page, ownerId }) => {
   const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
   const db = new pg.Client({ connectionString: databaseUrl });
   const fixtures = [
@@ -20,9 +21,9 @@ test("월별 지출 도넛의 마우스·터치·키보드 상세 값이 표와 
   try {
     for (const { id, date, type, category, amount } of fixtures) {
       await db.query(
-        `INSERT INTO "Transaction" (id, type, amount, date, category)
-         VALUES ($1::uuid, $2::"TransactionType", $3, $4::date, $5::"Category")`,
-        [id, type, amount, date, category],
+        `INSERT INTO "Transaction" (id, type, amount, date, category, "ownerId")
+         VALUES ($1::uuid, $2::"TransactionType", $3, $4::date, $5::"Category", $6)`,
+        [id, type, amount, date, category, ownerId],
       );
     }
 

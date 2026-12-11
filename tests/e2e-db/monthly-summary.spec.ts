@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./pilot-fixture";
 import pg from "pg";
 import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
@@ -13,7 +14,7 @@ async function expectSummary(page: Page, values: [string, string, string]) {
   await expect(summary.locator("dd")).toHaveText(values);
 }
 
-test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 합계를 확인합니다", async ({ page }) => {
+test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 합계를 확인합니다", async ({ page, ownerId }) => {
   const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
   const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-summary-${randomUUID()}`;
@@ -31,9 +32,9 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
     try {
       for (const { id, date, type, amount } of fixtures) {
         await db.query(
-          `INSERT INTO "Transaction" (id, type, amount, date, category)
-           VALUES ($1::uuid, $2::"TransactionType", $3, $4::date, 'OTHER')`,
-          [id, type, amount, date],
+          `INSERT INTO "Transaction" (id, type, amount, date, category, "ownerId")
+           VALUES ($1::uuid, $2::"TransactionType", $3, $4::date, 'OTHER', $5)`,
+          [id, type, amount, date, ownerId],
         );
       }
 

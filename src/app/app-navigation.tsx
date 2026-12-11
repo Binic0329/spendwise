@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoutButton } from "./logout-button";
 import { SelectionIndicator } from "./selection-indicator";
 
 const navigation = [
-  { href: "/", label: "거래 입력" },
+  { href: "/", label: "홈" },
+  { href: "/transactions/new", label: "거래 입력" },
   { href: "/transactions", label: "월별 내역" },
   { href: "/transactions/trends", label: "수입·지출 추이" },
 ] as const;
 
-export function AppNavigation({ appName }: { appName: string }) {
+export function AppNavigation({ appName, signedIn }: { appName: string; signedIn: boolean }) {
   const pathname = usePathname();
-  const active = pathname === "/" || pathname === "/transactions/trends" ? pathname : "/transactions";
+  const active = navigation.find(item => item.href === pathname)?.href ?? "/transactions";
 
   return (
     <header className="app-header">
@@ -28,14 +30,15 @@ export function AppNavigation({ appName }: { appName: string }) {
           </span>
           {appName}
         </Link>
-        <nav aria-label="주 메뉴" className="motion-nav flex w-full flex-wrap items-center gap-1 sm:w-auto">
+        {signedIn && <nav aria-label="주 메뉴" className="motion-nav flex w-full flex-wrap items-center gap-1 sm:w-auto">
           <SelectionIndicator selected={active} />
           {navigation.map(({ href, label }) => (
             <Link key={href} href={href} prefetch={false} aria-current={active === href ? "page" : undefined} className="app-nav-link">
               {label}
             </Link>
           ))}
-        </nav>
+        </nav>}
+        {signedIn && <div className="sm:ml-auto"><LogoutButton /></div>}
       </div>
     </header>
   );

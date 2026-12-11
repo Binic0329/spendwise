@@ -17,6 +17,7 @@ export async function loadMonthlyComparison(
     ): Promise<T>;
   },
   range: NonNullable<ReturnType<typeof getMonthRange>>,
+  ownerId: string,
 ) {
   const previous = new Date(range.start);
   previous.setUTCMonth(previous.getUTCMonth() - 1);
@@ -26,8 +27,8 @@ export async function loadMonthlyComparison(
 
   try {
     prior = await db.$transaction(async tx => {
-      transactions = await listMonthlyTransactions(tx, range);
-      if (previousRange) return listMonthlyTransactions(tx, previousRange);
+      transactions = await listMonthlyTransactions(tx, range, ownerId);
+      if (previousRange) return listMonthlyTransactions(tx, previousRange, ownerId);
     }, { isolationLevel: "RepeatableRead" });
   } catch {
     // The current rows remain usable even if the transaction rolled back.

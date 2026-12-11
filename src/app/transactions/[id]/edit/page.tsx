@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requirePilotUser } from "../../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
 import { EditTransactionForm } from "./edit-form";
 
-async function loadTransaction(id: string) {
+async function loadTransaction(id: string, ownerId: string) {
   try {
     const transaction = await getDatabaseClient().transaction.findUnique({
-      where: { id },
+      where: { id, ownerId },
       select: { amount: true, type: true, date: true, category: true, memo: true },
     });
     return { transaction };
@@ -20,7 +21,8 @@ export default async function EditTransactionPage({ params }: { params: Promise<
   const { id } = await params;
   if (!isTransactionId(id)) notFound();
 
-  const result = await loadTransaction(id);
+  const { id: ownerId } = await requirePilotUser();
+  const result = await loadTransaction(id, ownerId);
   if (result.transaction === null) notFound();
 
   const transaction = result.transaction;

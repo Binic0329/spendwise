@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./pilot-fixture";
 import pg from "pg";
 import { requireE2eDatabaseUrl } from "../../scripts/test-database.mjs";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 720 } });
 
-test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 표시합니다", async ({ page }) => {
+test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 표시합니다", async ({ page, ownerId }) => {
   const databaseUrl = requireE2eDatabaseUrl(process.env.SPENDWISE_E2E_DATABASE_URL);
   const db = new pg.Client({ connectionString: databaseUrl });
   const memo = `playwright-trends-${randomUUID()}`;
@@ -32,9 +33,9 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
       [dates.first_month, "EXPENSE", 30000],
     ]) {
       await db.query(
-        `INSERT INTO "Transaction" (id, date, type, amount, category, memo)
-         VALUES ($1, $2, $3, $4, 'OTHER', $5)`,
-        [randomUUID(), date, type, amount, memo],
+        `INSERT INTO "Transaction" (id, date, type, amount, category, memo, "ownerId")
+         VALUES ($1, $2, $3, $4, 'OTHER', $5, $6)`,
+        [randomUUID(), date, type, amount, memo, ownerId],
       );
     }
 

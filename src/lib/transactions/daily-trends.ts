@@ -37,9 +37,9 @@ export function summarizeDailyTrends(
   return [...days.values()];
 }
 
-export async function getDailyTrends(db: Pick<PrismaClient, "transaction">, range: DateRange) {
+export async function getDailyTrends(db: Pick<PrismaClient, "transaction">, range: DateRange, ownerId: string) {
   const transactions = await db.transaction.findMany({
-    where: { date: { gte: range.start, lte: range.end } },
+    where: { ownerId, date: { gte: range.start, lte: range.end } },
     select: { date: true, amount: true, type: true },
   });
   return summarizeDailyTrends(range, transactions);

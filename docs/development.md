@@ -15,7 +15,8 @@ Node.js는 [`.nvmrc`](../.nvmrc), npm은 [`package.json`](../package.json)의 `p
 | `npm run typecheck` | Next.js 라우트 타입을 생성하고 TypeScript를 검사합니다. |
 | `npm run test:db` | 격리된 PostgreSQL에서 마이그레이션과 DB 통합 테스트를 실행합니다. [DB 개발 안내](database.md) |
 | `npm run build` | 프로덕션 빌드를 생성합니다. 빌드 결과는 `npm run start`로 실행할 수 있습니다. |
-| `npm run test:e2e` | Chromium에서 화면과 거래 입력 동작을 검사합니다. |
+| `npm run test:e2e` | DB 없이 Chromium에서 첫 로그인 화면, 보호 경로와 비로그인 API 응답을 확인합니다. |
+| `npm run test:e2e:db` | 임시 PostgreSQL에서 로그인, 계정별 데이터 분리, 거래 동선을 확인합니다. |
 
 ## GitHub Actions와 병합 보호
 
@@ -46,7 +47,7 @@ Playwright는 프로덕션 빌드를 생성한 뒤 `127.0.0.1:3100`에 테스트
 
 ### 실제 DB 저장·조회 브라우저 검사
 
-격리된 테스트 DB를 기동하고 마이그레이션을 적용한 뒤 실행합니다. 브라우저는 이 테스트에서 생성한 거래를 저장하고 월별 목록에 표시되는지 확인합니다. 실행 후에는 테스트가 만든 거래만 정리합니다. [DB 개발 안내](database.md)
+격리된 테스트 DB를 기동한 뒤 실행합니다. 브라우저 검사 명령은 실행마다 임시 DB를 생성하고 마이그레이션을 적용합니다. 브라우저에서 로그인, 저장·조회·수정·삭제, 요약과 차트, 계정 간 데이터 분리를 확인합니다. 검사 후 이 실행에서 만든 임시 DB를 삭제합니다. [DB 개발 안내](database.md)
 
 ```bash
 npm run test:db
