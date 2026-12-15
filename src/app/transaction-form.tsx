@@ -85,6 +85,7 @@ export function TransactionForm() {
       )}
       <form method="post" noValidate onSubmit={handleSubmit} className="space-y-5">
         <TransactionFields
+          variant="entry"
           values={values}
           errors={feedback?.kind === "error" ? feedback.fields : undefined}
           disabled={disabled}

@@ -1,5 +1,11 @@
 import { Category, TransactionType } from "../../generated/prisma/enums";
 
+export const MAX_MEMO_LENGTH = 500;
+
+export function countMemoCharacters(memo: string) {
+  return Array.from(memo.trim()).length;
+}
+
 export type CreateTransactionInput = {
   type: TransactionType;
   amount: number;
@@ -37,7 +43,7 @@ export function validateTransaction(value: unknown): Result {
     if (typeof body.memo !== "string") fields.memo = "메모는 문자열이어야 합니다.";
     else {
       memo = body.memo.trim() || null;
-      if (memo && Array.from(memo).length > 500) fields.memo = "메모는 최대 500자까지 입력할 수 있습니다.";
+      if (countMemoCharacters(body.memo) > MAX_MEMO_LENGTH) fields.memo = `메모는 최대 ${MAX_MEMO_LENGTH}자까지 입력할 수 있습니다.`;
     }
   }
   if (!date || Object.keys(fields).length) return { ok: false, fields };
