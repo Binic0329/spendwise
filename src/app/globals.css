@@ -18,8 +18,13 @@
   --color-warning: #8A4B08;
   --color-warning-surface: #FFF4E4;
   --color-danger: #A52843;
-  --color-danger-hover: #882039;
   --color-danger-surface: #FCEEF1;
+  --color-edit: #315E9B;
+  --color-edit-hover: #20497C;
+  --color-edit-surface: #BBD3F6;
+  --color-delete: #842448;
+  --color-delete-hover: #6B1C3A;
+  --color-delete-surface: #F9EAF0;
   --color-income: #146B4B;
   --color-income-surface: #EAF6F0;
   --color-expense: #B33A32;
@@ -118,8 +123,8 @@ body {
     @apply border-control-line bg-surface text-secondary hover:bg-canvas;
   }
 
-  .button-danger {
-    @apply bg-danger text-white enabled:hover:bg-danger-hover;
+  .button-delete {
+    @apply bg-delete text-white enabled:hover:bg-delete-hover;
   }
 
   .app-link {
@@ -367,8 +372,8 @@ body {
     @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-1 text-sm font-semibold text-secondary hover:bg-canvas hover:underline;
   }
 
-  .row-action-danger {
-    @apply text-danger hover:bg-danger-surface;
+  .row-action-delete {
+    @apply text-delete hover:bg-delete-surface active:bg-delete-surface;
   }
 
   .expense-category-color { color: var(--expense-category); }

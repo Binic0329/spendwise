@@ -148,9 +148,12 @@ it("compares both months in the same snapshot when a transaction moves across th
   const reader = concurrentEdit as unknown as Parameters<typeof loadMonthlyComparison>[0];
   const duringEdit = await loadMonthlyComparison(reader, range, ownerId);
   expect(duringEdit.summary?.income).toBe(BigInt(10000));
-  expect(duringEdit.comparison).toEqual(["전월에 등록된 거래가 없습니다."]);
+  expect(duringEdit.comparison).toEqual([{ text: "전월에 등록된 거래가 없습니다." }]);
 
   const afterEdit = await loadMonthlyComparison(db, range, ownerId);
   expect(afterEdit.summary?.income).toBe(BigInt(0));
-  expect(afterEdit.comparison).toEqual(["수입 10,000원 감소", "지출 0원 변동 없음"]);
+  expect(afterEdit.comparison).toEqual([
+    { text: "수입 10,000원 감소" },
+    { text: "지출 0원 변동 없음" },
+  ]);
 });

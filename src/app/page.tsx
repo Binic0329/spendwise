@@ -45,7 +45,7 @@ export default async function Home() {
             </dl>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
               <span className="font-semibold text-secondary">전월 대비</span>
-              {monthly.comparison?.map(line => <span key={line}>{line}</span>)}
+              {monthly.comparison?.map(({ text }) => <span key={text}>{text}</span>)}
             </div>
           </>
         ) : (
