@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recentDateRange, summarizeDailyTrends } from "./daily-trends";
+import { chartUpperTick, recentDateRange, summarizeDailyTrends } from "./daily-trends";
 
 describe("recentDateRange", () => {
   it("uses today's date in Korea and crosses the year boundary", () => {
@@ -38,5 +38,29 @@ describe("summarizeDailyTrends", () => {
     expect(trends[0]).toEqual({ date: "2026-01-01", income: BigInt(0), expense: BigInt(35) });
     expect(trends[1]).toEqual({ date: "2026-01-02", income: BigInt(0), expense: BigInt(0) });
     expect(trends.at(-1)).toEqual({ date: "2026-01-07", income: BigInt(100), expense: BigInt(30) });
+  });
+});
+
+describe("chartUpperTick", () => {
+  it.each([
+    [0, 0],
+    [1, 2],
+    [5, 6],
+    [9, 10],
+    [15_900, 20_000],
+    [50_000, 60_000],
+    [175_000, 200_000],
+    [200_000, 240_000],
+    [2_147_483_647, 2_400_000_000],
+  ])("leaves headroom above %i", (max, expected) => {
+    expect(chartUpperTick(BigInt(max))).toBe(BigInt(expected));
+  });
+
+  it("keeps every bar below the top and the middle tick a whole number", () => {
+    for (const max of [1, 2, 3, 7, 10, 11, 99, 100, 101, 999, 12_345, 99_999, 100_000, 1_234_567]) {
+      const tick = chartUpperTick(BigInt(max));
+      expect(tick).toBeGreaterThan(BigInt(max));
+      expect(tick % BigInt(2)).toBe(BigInt(0));
+    }
   });
 });

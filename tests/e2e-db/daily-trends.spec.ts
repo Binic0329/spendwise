@@ -42,8 +42,8 @@ test("실제 DB 거래를 7일·30일 구간으로 집계하고 빈 날짜를 �
     await page.goto("/transactions?month=2025-01");
     await page.getByRole("link", { name: "수입·지출 추이 보기" }).click();
     await expect(page.getByRole("link", { name: "최근 7일" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTitle(`${dates.today} 수입 50,000원`)).toHaveAttribute("style", /height:\s*100%/);
-    await expect(page.getByTitle(`${dates.today} 지출 20,000원`)).toHaveAttribute("style", /height:\s*40%/);
+    await expect(page.getByTitle(`${dates.today} 수입 50,000원`)).toHaveAttribute("style", /height:\s*83\.3/);
+    await expect(page.getByTitle(`${dates.today} 지출 20,000원`)).toHaveAttribute("style", /height:\s*33\.3/);
 
     const chart = page.getByRole("group", { name: "날짜별 수입·지출 막대그래프" });
     const firstDay = chart.getByRole("button", { name: `${dates.first_week}, 수입 0원, 지출 7,000원` });
