@@ -22,7 +22,7 @@ export function DeleteTransactionForm({ id, month }: { id: string; month: string
           name="confirm"
           value="delete"
           disabled={pending}
-          className="button button-danger"
+          className="button button-delete"
         >
           {pending ? "삭제 중…" : "거래 삭제"}
         </button>

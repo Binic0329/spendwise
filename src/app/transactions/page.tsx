@@ -150,7 +150,13 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
           {comparison && (
             <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-muted">
               <h3 className="font-semibold text-secondary">전월 대비</h3>
-              {comparison.map(line => <p key={line} className="tabular-nums">{line}</p>)}
+              {comparison.map(({ text, increase, increasePercent }) => (
+                <p key={text} className={`tabular-nums ${increase === "INCOME" ? "font-bold text-income" : increase === "EXPENSE" ? "font-bold text-expense" : ""}`}>
+                  <span>{text}</span>
+                  {increasePercent && <span>{" "}({increasePercent})</span>}
+                  {increase && <span aria-hidden="true">{"\u00a0"}{increase === "INCOME" ? "↑" : "↓"}</span>}
+                </p>
+              ))}
             </div>
           )}
         </section>
@@ -163,7 +169,7 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
           <section aria-labelledby="transaction-list-title" className="panel motion-entry motion-step-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-4 sm:px-6">
               <h2 id="transaction-list-title" className="section-title">거래 내역</h2>
-              <p className="text-sm tabular-nums text-muted">{selectedMonth} · {transactions.length}건</p>
+              <p className="text-sm font-bold tabular-nums text-muted">{selectedMonth} · {transactions.length}건</p>
             </div>
             {transactions.length === 0 ? (
               <p className="border-t border-line px-4 py-5 text-sm text-muted sm:px-6">{selectedMonth}에 등록된 거래가 없습니다.</p>
@@ -194,8 +200,8 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
                       <td role="cell" className={`ledger-amount text-right font-semibold wrap-anywhere tabular-nums sm:py-2 sm:pr-2 ${transaction.type === "INCOME" ? "text-income" : "text-expense"}`}>{currency.format(transaction.amount)}</td>
                       <td role="cell" className="ledger-actions sm:pr-3">
                         <div className="flex justify-end">
-                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="row-action">수정</Link>
-                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="row-action row-action-danger">삭제</Link>
+                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="row-action text-edit hover:bg-edit-surface hover:text-edit-hover active:bg-edit-surface active:text-edit-hover">수정</Link>
+                          <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="row-action row-action-delete">삭제</Link>
                         </div>
                       </td>
                     </tr>
