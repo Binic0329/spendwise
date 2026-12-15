@@ -26,7 +26,7 @@
 - 선행: 없음. **사용자 승인으로 구현 및 main 병합 완료.**
 
 ### Story 1.2 — Vitest 단위 테스트 기반
-- 상태: 구현·검증 및 main 병합 완료. [코드 리뷰](stories/1.2/code-review.md)와 [학습 보고서](stories/1.2/learning-report.md)를 참조합니다.
+- 상태: 구현·검증 및 main 병합 완료.
 - 목표: UI나 DB 없이 재현 가능한 단위 테스트 실행 경로를 만듭니다.
 - Acceptance criteria:
   - Vitest 설정과 비대화형 실행 명령을 제공합니다.
@@ -36,7 +36,7 @@
 - 선행: 1.1.
 
 ### Story 1.3 — Playwright 화면 smoke test
-- 상태: 구현·검증 및 main 병합 완료. 시스템 Chromium에서 검사했으며 전용 브라우저 다운로드는 환경 정책으로 차단됐습니다. [코드 리뷰](stories/1.3/code-review.md)와 [학습 보고서](stories/1.3/learning-report.md)를 참조합니다.
+- 상태: 구현·검증 및 main 병합 완료. 시스템 Chromium에서 검사했으며 전용 브라우저 다운로드는 환경 정책으로 차단됐습니다.
 - 목표: 브라우저에서 기본 페이지가 정상 표시되는지 자동 검증합니다.
 - Acceptance criteria:
   - Chromium에서 기본 페이지의 제목과 주요 콘텐츠를 확인하는 Playwright 테스트가 통과합니다.
@@ -46,7 +46,7 @@
 - 선행: 1.1. 권장 순서: 1.2 이후.
 
 ### Story 1.4 — GitHub Actions 최소 CI 구성
-- 상태: 구현·로컬 검증·PR 및 병합 후 main CI 성공 확인·main 병합 완료. 사용자 제공 화면 기준 보호 규칙은 저장됐으나 플랜 제한으로 강제 적용되지 않습니다. [코드 리뷰](stories/1.4/code-review.md)와 [학습 보고서](stories/1.4/learning-report.md)를 참조합니다.
+- 상태: 구현·로컬 검증·PR 및 병합 후 main CI 성공 확인·main 병합 완료. 사용자 제공 화면 기준 보호 규칙은 저장됐으나 플랜 제한으로 강제 적용되지 않습니다.
 - 목표: PR마다 기본 품질 검사를 자동 실행하는 workflow를 구성합니다.
 - Acceptance criteria:
   - `main` 대상 PR과 `main` push에서 `npm ci` → lint → TypeScript 검사 → 단위 테스트 → build를 순서대로 실행합니다. `main` push 실행은 병합 후 상태 배지와 기본 브랜치 검증을 위한 것입니다.
@@ -61,7 +61,7 @@
 ## Epic 2 — 데이터 모델과 거래 생성 (3 Stories)
 
 ### Story 2.1 — PostgreSQL·Prisma 모델 구성
-- 상태: 사용자 승인으로 구현·클라우드 로컬 검증을 완료했습니다. 빈 개발·테스트 DB에 Prisma migration을 적용하고 단위 14건·DB 통합 9건, lint·타입 검사·build를 통과했습니다. 커밋·푸시·PR 생성 및 원격 CI 성공 확인 후 main 병합까지 완료했습니다. [코드 리뷰](stories/2.1/code-review.md)와 [학습 보고서](stories/2.1/learning-report.md)를 참조합니다.
+- 상태: 사용자 승인으로 구현·클라우드 로컬 검증을 완료했습니다. 빈 개발·테스트 DB에 Prisma migration을 적용하고 단위 14건·DB 통합 9건, lint·타입 검사·build를 통과했습니다. 커밋·푸시·PR 생성 및 원격 CI 성공 확인 후 main 병합까지 완료했습니다.
 - 목표: 로컬 DB와 최소 거래 모델을 연결합니다.
 - Acceptance criteria:
   - 거래 식별자, 수입/지출 유형, 양의 정수 금액, 거래일, 고정 category, 선택 메모 및 생성 시각을 모델링합니다.

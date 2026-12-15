@@ -84,4 +84,4 @@ docker compose up -d --wait
 
 CI는 PostgreSQL 17 service를 준비하고, `npm run test:db`가 migration 적용 후 Vitest DB 통합 테스트를 실행합니다. CI 인증값은 실행별 임시 값이며 외부·운영 DB와 연결하지 않습니다. DB 검사가 실패하면 build로 진행하지 않습니다.
 
-`npm test`는 DB 없는 단위 테스트입니다. `test:db`는 실제 PostgreSQL을 사용하며, 날짜 경계를 확인하기 위해 테스트 자식 프로세스를 America/Los_Angeles 시간대로 실행합니다. PR의 원격 CI에서 DB 준비·migration·통합 테스트·build 성공을 확인했습니다. Windows는 미검증입니다. 검증 상태는 [Story 2.1 코드 리뷰](stories/2.1/code-review.md)에 기록합니다.
+`npm test`는 DB 없는 단위 테스트입니다. `test:db`는 실제 PostgreSQL을 사용하며, 날짜 경계를 확인하기 위해 테스트 자식 프로세스를 America/Los_Angeles 시간대로 실행합니다. PR의 원격 CI에서 DB 준비·migration·통합 테스트·build 성공을 확인했습니다. Windows는 미검증입니다.
