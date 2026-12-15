@@ -4,7 +4,7 @@ import { SelectionIndicator } from "../../selection-indicator";
 import { DailyTrendsChart } from "./daily-trends-chart";
 import { requirePilotUser } from "../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../lib/db";
-import { getDailyTrends, recentDateRange } from "../../../lib/transactions/daily-trends";
+import { chartUpperTick, getDailyTrends, recentDateRange } from "../../../lib/transactions/daily-trends";
 import { getMonthRange } from "../../../lib/transactions/monthly";
 
 const won = new Intl.NumberFormat("ko-KR");
@@ -118,7 +118,7 @@ async function TrendsResults({ range, period, lastDate, ownerId }: {
     if (income > max) max = income;
     if (expense > max) max = expense;
   }
-  const upperTick = max + max % BigInt(2);
+  const upperTick = chartUpperTick(max);
   return (
     <section aria-label="날짜별 수입과 지출" className="space-y-4">
       {!trends ? (
@@ -137,7 +137,16 @@ async function TrendsResults({ range, period, lastDate, ownerId }: {
           </dl>
 
           <div className="panel motion-entry motion-step-2">
-            <h2 className="section-title px-4 pt-4 sm:px-6 sm:pt-5">날짜별 수입과 지출</h2>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-5">
+              <h2 className="section-title">날짜별 수입과 지출</h2>
+              <ul aria-hidden="true" className="flex items-center gap-3 text-xs text-muted">
+                {series.map(({ key, label, color }) => (
+                  <li key={key} className="flex items-center gap-1.5">
+                    <span className={`size-2.5 rounded-sm ${color}`} />{label}
+                  </li>
+                ))}
+              </ul>
+            </div>
             <DailyTrendsChart key={`${period}-${lastDate}`} days={trends} upperTick={upperTick} />
 
             <details key={period} className="trend-disclosure group border-t border-line">

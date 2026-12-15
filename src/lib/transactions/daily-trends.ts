@@ -37,6 +37,17 @@ export function summarizeDailyTrends(
   return [...days.values()];
 }
 
+const upperTickSteps = [10, 12, 16, 20, 24, 30, 40, 50, 60, 80, 100].map(step => BigInt(step));
+
+// 막대가 눈금 맨 위에 닿지 않도록 최댓값보다 10% 이상 넉넉하고, 절반 눈금도 정수로 떨어지는 값을 고릅니다.
+export function chartUpperTick(max: bigint) {
+  if (max <= BigInt(0)) return BigInt(0);
+  const target = (max * BigInt(11) + BigInt(9)) / BigInt(10);
+  if (target < BigInt(10)) return target + (target % BigInt(2));
+  const unit = BigInt(10) ** BigInt(target.toString().length - 2);
+  return upperTickSteps.map(step => step * unit).find(tick => tick >= target) ?? target;
+}
+
 export async function getDailyTrends(db: Pick<PrismaClient, "transaction">, range: DateRange, ownerId: string) {
   const transactions = await db.transaction.findMany({
     where: { ownerId, date: { gte: range.start, lte: range.end } },
