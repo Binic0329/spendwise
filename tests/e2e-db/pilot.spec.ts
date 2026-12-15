@@ -66,9 +66,10 @@ for (const profile of [
       `, [legacyId, today]);
       await first.getByRole("link", { name: "거래 등록" }).click();
       await first.getByLabel("금액 (원)").fill("67890");
-      await first.getByLabel("유형").selectOption("EXPENSE");
+      await first.getByRole("radio", { name: "지출" }).check();
       await first.getByLabel("거래일").fill(today);
-      await first.getByLabel("카테고리").selectOption("FOOD");
+      await first.getByRole("combobox", { name: "카테고리" }).click();
+      await first.getByRole("option", { name: "식비", exact: true }).click();
       await first.getByRole("button", { name: "거래 저장" }).click();
       await expect(first.getByRole("status")).toHaveText("거래를 저장했습니다.");
       await first.getByRole("link", { name: "월별 거래 목록 보기" }).click();

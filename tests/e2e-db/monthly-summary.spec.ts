@@ -67,9 +67,10 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
 
       await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "거래 입력", exact: true }).click();
       await page.getByLabel("금액 (원)").fill("5000");
-      await page.getByLabel("유형").selectOption("EXPENSE");
+      await page.getByRole("radio", { name: "지출" }).check();
       await page.getByLabel("거래일").fill(addedDate);
-      await page.getByLabel("카테고리").selectOption("FOOD");
+      await page.getByRole("combobox", { name: "카테고리" }).click();
+      await page.getByRole("option", { name: "식비", exact: true }).click();
       await page.getByLabel("메모 (선택)").fill(memo);
       await page.getByRole("button", { name: "거래 저장" }).click();
       await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");

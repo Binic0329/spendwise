@@ -11,16 +11,17 @@ const transaction = {
 
 async function fillTransaction(page: Page) {
   await page.getByLabel("금액 (원)").fill(String(transaction.amount));
-  await page.getByLabel("유형").selectOption(transaction.type);
+  await page.getByRole("radio", { name: "지출" }).check();
   await page.getByLabel("거래일").fill(transaction.date);
-  await page.getByLabel("카테고리").selectOption(transaction.category);
+  await page.getByRole("combobox", { name: "카테고리" }).click();
+  await page.getByRole("option", { name: "식비", exact: true }).click();
   await page.getByLabel("메모 (선택)").fill(transaction.memo);
 }
 
 async function expectRetainedSelections(page: Page) {
-  await expect(page.getByLabel("유형")).toHaveValue(transaction.type);
+  await expect(page.getByRole("radio", { name: "지출" })).toBeChecked();
   await expect(page.getByLabel("거래일")).toHaveValue(transaction.date);
-  await expect(page.getByLabel("카테고리")).toHaveValue(transaction.category);
+  await expect(page.getByRole("combobox", { name: "카테고리" })).toHaveText("식비");
 }
 
 test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁니다", async ({ page }) => {
@@ -56,6 +57,7 @@ test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁
   expect(requests).toEqual([transaction]);
   await expect(page.getByLabel("금액 (원)")).toHaveValue("");
   await expect(page.getByLabel("메모 (선택)")).toHaveValue("");
+  await expect(page.locator("#memo-count")).toHaveText("0/500");
   await expectRetainedSelections(page);
 });
 
@@ -69,7 +71,14 @@ test("잘못된 금액과 501 코드 포인트 메모에 항목별 오류를 표
   await page.goto("/transactions/new");
   await fillTransaction(page);
   await page.getByLabel("금액 (원)").fill("0");
-  await page.getByLabel("메모 (선택)").fill(transaction.memo + "😀");
+  const memo = page.getByLabel("메모 (선택)");
+  const counter = page.locator("#memo-count");
+  await expect(counter).toHaveText("500/500");
+  await memo.fill(` ${transaction.memo} `);
+  await expect(counter).toHaveText("500/500");
+  await memo.fill(transaction.memo + "😀");
+  await expect(counter).toHaveText("501/500");
+  await expect(counter).toHaveClass(/text-danger/);
   await page.getByRole("button", { name: "거래 저장" }).click();
 
   await expect(page.getByRole("region", { name: "거래 입력" }).getByRole("alert")).toHaveText("입력 내용을 확인해 주세요.");
@@ -97,6 +106,75 @@ test("서버 오류를 표시하고 모든 입력값을 유지합니다", async 
   await expect(page.getByRole("button", { name: "거래 저장" })).toBeEnabled();
 });
 
+test("수입과 지출 블록은 키보드로 선택할 수 있고 한 번에 하나만 선택됩니다", async ({ page }) => {
+  await page.goto("/transactions/new");
+  const group = page.getByRole("group", { name: "유형" });
+  const income = group.getByRole("radio", { name: "수입" });
+  const expense = group.getByRole("radio", { name: "지출" });
+
+  await expect(income).toBeEnabled();
+  await expect(income).not.toBeChecked();
+  await expect(expense).not.toBeChecked();
+  await page.getByLabel("금액 (원)").focus();
+  await page.keyboard.press("Tab");
+  await expect(income).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(income).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(expense).toBeChecked();
+  await expect(income).not.toBeChecked();
+});
+
+test("금액을 입력하는 동안 쉼표와 원 단위를 아래에 표시합니다", async ({ page }) => {
+  await page.goto("/transactions/new");
+  const amount = page.getByLabel("금액 (원)");
+  const preview = page.locator("#amount-preview");
+
+  await expect(preview).toHaveCount(0);
+  await amount.fill("129301");
+  await expect(preview).toHaveText("129,301원");
+  await expect(amount).toHaveValue("129301");
+
+  await amount.press("Backspace");
+  await expect(preview).toHaveText("12,930원");
+  await amount.fill("12abc");
+  await expect(preview).toHaveCount(0);
+  await amount.clear();
+  await expect(preview).toHaveCount(0);
+});
+
+test("카테고리 메뉴에서 강조한 항목과 선택한 값을 구분합니다", async ({ page }) => {
+  await page.goto("/transactions/new");
+  const trigger = page.getByRole("combobox", { name: "카테고리" });
+  await trigger.click();
+
+  const food = page.getByRole("option", { name: "식비" });
+  const transport = page.getByRole("option", { name: "교통" });
+  await expect(food).toHaveAttribute("data-active", "true");
+  await expect(food.locator("svg")).toBeVisible();
+  await transport.hover({ position: { x: 20, y: 20 } });
+  await expect(transport).toHaveAttribute("data-active", "true");
+  await expect(transport).toHaveAttribute("aria-selected", "false");
+  await expect(trigger).toHaveText("선택해 주세요");
+
+  await trigger.press("ArrowDown");
+  const housing = page.getByRole("option", { name: "주거" });
+  await expect(housing).toHaveAttribute("data-active", "true");
+  await trigger.press("Enter");
+  await expect(trigger).toHaveText("주거");
+  await expect(trigger.locator("svg")).toBeVisible();
+  await expect(page.getByRole("listbox")).toBeHidden();
+
+  await trigger.click();
+  await expect(housing).toHaveAttribute("aria-selected", "true");
+  await trigger.press("End");
+  await expect(page.getByRole("option", { name: "기타" })).toHaveAttribute("data-active", "true");
+  await trigger.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(trigger).toHaveText("주거");
+  await expect(trigger).toBeFocused();
+});
+
 test.describe("JavaScript가 꺼진 브라우저", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -106,6 +184,7 @@ test.describe("JavaScript가 꺼진 브라우저", () => {
     await expect(page.locator("form")).toHaveAttribute("method", "post");
     await expect(page.getByLabel("금액 (원)")).toBeDisabled();
     await expect(page.getByLabel("메모 (선택)")).toBeDisabled();
+    await expect(page.getByRole("combobox", { name: "카테고리" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "거래 저장" })).toBeDisabled();
     await expect(page.getByText("거래를 저장하려면 JavaScript가 필요합니다.")).toBeVisible();
   });
