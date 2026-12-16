@@ -59,7 +59,10 @@ export function DailyTrendsChart({ days, upperTick }: { days: Day[]; upperTick: 
               const isActive = day.date === activeDay.date;
               const isHovered = day.date === hoveredDate;
               const isSelected = day.date === selectedDate;
-              const columnTint = isToday ? (isHovered ? "bg-accent/15" : "bg-selected/50") : isHovered ? "bg-line/50" : "";
+              // 터치 기기에는 호버가 없으므로 선택한 칸에도 배경을 깔아 어디를 눌렀는지 보여 줍니다.
+              const columnTint = isToday
+                ? (isHovered ? "bg-accent/15" : isSelected ? "bg-selected/50 pointer-coarse:bg-accent/15" : "bg-selected/50")
+                : isHovered ? "bg-line/50" : isSelected ? "pointer-coarse:bg-line/50" : "";
               return (
                 <button
                   key={day.date}
