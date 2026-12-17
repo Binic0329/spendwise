@@ -15,6 +15,12 @@ export const NOTICE_WITH_LINK_DURATION_MS = 10000;
 
 type Notice = { message: string; movedTo?: string };
 
+// The notice cookie is cleared as soon as it is read, so a reload doesn't show it again. The
+// router can still mount the list a second time right after opening it (for example when it
+// refreshes a list it had cached). Keeping the notice here for a short while lets that second
+// mount show it too. A reload starts with this empty.
+let recentNotice: { month: string; notice: Notice; until: number } | undefined;
+
 export function TransactionNotice({ cookieName, month }: { cookieName: string; month: string }) {
   const [notice, setNotice] = useState<Notice>();
   const [paused, setPaused] = useState(false);
@@ -23,13 +29,18 @@ export function TransactionNotice({ cookieName, month }: { cookieName: string; m
     const prefix = `${cookieName}=`;
     const frame = requestAnimationFrame(() => {
       const cookie = document.cookie.split(";").map(entry => entry.trim()).find(entry => entry.startsWith(prefix));
-      if (!cookie) return;
+      if (!cookie) {
+        if (recentNotice?.month === month && Date.now() < recentNotice.until) setNotice(recentNotice.notice);
+        return;
+      }
       const [kind, targetMonth, movedTo] = cookie.slice(prefix.length).split(".");
       if (targetMonth && targetMonth !== month) return;
       if (kind !== "created" && kind !== "edited" && kind !== "deleted") return;
 
       document.cookie = `${prefix}; Max-Age=0; Path=/transactions; SameSite=Lax`;
-      setNotice({ message: messages[kind], movedTo: /^\d{4}-\d{2}$/.test(movedTo ?? "") ? movedTo : undefined });
+      const next = { message: messages[kind], movedTo: /^\d{4}-\d{2}$/.test(movedTo ?? "") ? movedTo : undefined };
+      recentNotice = { month, notice: next, until: Date.now() + 2000 };
+      setNotice(next);
     });
     return () => cancelAnimationFrame(frame);
   }, [cookieName, month]);
@@ -67,7 +78,10 @@ export function TransactionNotice({ cookieName, month }: { cookieName: string; m
               </p>
             )}
           </div>
-          <button type="button" className="row-action shrink-0 text-success hover:bg-success-surface" onClick={() => setNotice(undefined)}>
+          <button type="button" className="row-action shrink-0 text-success hover:bg-success-surface" onClick={() => {
+              recentNotice = undefined;
+              setNotice(undefined);
+            }}>
             닫기
           </button>
         </div>

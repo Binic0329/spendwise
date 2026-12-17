@@ -71,11 +71,14 @@ export function TransactionForm({ today }: { today: string }) {
       });
 
       if (response.status === 201) {
-        // Show the saved transaction in its month, with the notice on the list. The form stays
-        // disabled until the list opens, so the same transaction can't be saved twice.
+        // Show the saved transaction in its month, with the notice on the list. The router may hold
+        // a copy of that list from before this save (a prefetch from the home screen), so refresh it
+        // after opening. The form stays disabled until the list opens, so the same transaction
+        // can't be saved twice.
         const month = values.date.slice(0, 7);
         document.cookie = `${transactionNoticeCookie}=${formatTransactionNotice("created", month)}; Max-Age=${transactionNoticeMaxAge}; Path=/transactions; SameSite=Lax`;
         router.push(`/transactions?month=${month}`);
+        router.refresh();
         return;
       }
 
