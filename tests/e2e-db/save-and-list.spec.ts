@@ -31,23 +31,23 @@ test("모바일 브라우저에서 실제로 저장한 거래를 해당 월에�
     await page.getByRole("option", { name: "식비", exact: true }).tap();
     await page.getByLabel("메모 (선택)").fill(memo);
     await page.getByRole("button", { name: "거래 저장" }).click();
-    await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");
+    // 2038 is after today, so the form asks once before saving.
+    await page.getByRole("button", { name: "이 날짜로 저장" }).tap();
+    await expect(page).toHaveURL(/\/transactions\?month=2038-02$/);
+    await expect(page.getByText("거래를 저장했습니다.")).toBeInViewport();
 
     const { rows } = await db.query('SELECT date::text AS date, amount FROM "Transaction" WHERE memo = $1 AND "ownerId" = $2', [memo, ownerId]);
     expect(rows).toEqual([{ date: "2038-02-01", amount }]);
 
-    await page.getByRole("link", { name: "월별 거래 목록 보기" }).click();
     const month = page.getByLabel("조회 월");
     const lookup = page.getByRole("button", { name: "조회" });
     const row = page.getByRole("row").filter({
       has: page.getByRole("cell", { name: formattedAmount, exact: true }),
     });
-    await month.fill("2038-02");
-    await lookup.click();
-    await expect(page).toHaveURL(/month=2038-02$/);
     await expect(row.getByRole("cell", { name: "2038-02-01" })).toBeVisible();
     await expect(row.getByRole("cell", { name: "지출" })).toBeVisible();
     await expect(row.getByRole("cell", { name: "식비" })).toBeVisible();
+    await expect(row.getByText(memo)).toBeVisible();
 
     await month.fill("2038-01");
     await lookup.click();

@@ -43,15 +43,15 @@ describe("real route and PostgreSQL", () => {
     expect(response.status).toBe(401);
     expect(await db.transaction.count({ where: { memo } })).toBe(0);
   });
-  it.each(["EXPENSE", "INCOME"])("persists valid %s through the actual route", async type => {
-    const response = await POST(request({ ...input, type }));
+  it.each([["EXPENSE", "FOOD"], ["INCOME", "SALARY"]])("persists valid %s through the actual route", async (type, category) => {
+    const response = await POST(request({ ...input, type, category }));
     expect(response.status).toBe(201);
     const { data } = await response.json();
-    expect(data).toMatchObject({ ...input, type });
+    expect(data).toMatchObject({ ...input, type, category });
     const saved = await db.transaction.findUniqueOrThrow({ where: { id: data.id } });
-    expect(saved).toMatchObject({ ...input, ownerId, type, date: new Date("2026-11-01T00:00:00.000Z") });
+    expect(saved).toMatchObject({ ...input, ownerId, type, category, date: new Date("2026-11-01T00:00:00.000Z") });
   });
-  it.each([{ amount: 0 }, { amount: "12000" }, { date: "2026-02-29" }, { category: "UNKNOWN" }, { type: "OTHER" }, { memo: "가".repeat(501) }, { id: randomUUID() }])("invalid input creates no row (%#)", async patch => {
+  it.each([{ amount: 0 }, { amount: "12000" }, { date: "2026-02-29" }, { category: "UNKNOWN" }, { category: "SALARY" }, { type: "INCOME", category: "FOOD" }, { type: "OTHER" }, { memo: "가".repeat(501) }, { id: randomUUID() }])("invalid input creates no row (%#)", async patch => {
     const before = await db.transaction.count();
     const response = await POST(request({ ...input, ...patch }));
     expect(response.status).toBe(400);

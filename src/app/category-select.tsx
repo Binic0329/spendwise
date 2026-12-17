@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Category } from "../generated/prisma/enums";
 import { categoryLabels } from "../lib/transactions/labels";
 
-const categories = Object.values(Category);
 const listId = "category-options";
 const optionId = (category: Category) => `${listId}-${category.toLowerCase()}`;
 
@@ -27,7 +26,9 @@ function CategoryIcon({ category }: { category: Category }) {
   );
 }
 
-export function CategorySelect({ value, disabled, invalid, onChange }: {
+export function CategorySelect({ options: categories, value, disabled, invalid, onChange }: {
+  /** The categories that fit the chosen type, in display order. */
+  options: readonly Category[];
   value: string;
   disabled: boolean;
   invalid: boolean;
@@ -38,6 +39,7 @@ export function CategorySelect({ value, disabled, invalid, onChange }: {
   const listRef = useRef<HTMLUListElement>(null);
   const selectedIndex = categories.findIndex(category => category === value);
   const expanded = open && !disabled;
+  const activeCategory = categories[Math.min(activeIndex, categories.length - 1)];
 
   useEffect(() => {
     const list = listRef.current;
@@ -78,7 +80,7 @@ export function CategorySelect({ value, disabled, invalid, onChange }: {
       case " ":
         if (open) {
           event.preventDefault();
-          choose(categories[activeIndex]);
+          if (activeCategory) choose(activeCategory);
         }
         break;
       case "Escape":
@@ -101,7 +103,7 @@ export function CategorySelect({ value, disabled, invalid, onChange }: {
         aria-labelledby="category-label"
         aria-controls={listId}
         aria-expanded={expanded}
-        aria-activedescendant={expanded ? optionId(categories[activeIndex]) : undefined}
+        aria-activedescendant={expanded && activeCategory ? optionId(activeCategory) : undefined}
         aria-required="true"
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? "category-error" : undefined}
@@ -133,7 +135,7 @@ export function CategorySelect({ value, disabled, invalid, onChange }: {
             id={optionId(category)}
             role="option"
             aria-selected={index === selectedIndex}
-            data-active={index === activeIndex}
+            data-active={category === activeCategory}
             className="category-option"
             onMouseDown={event => event.preventDefault()}
             onPointerMove={event => {

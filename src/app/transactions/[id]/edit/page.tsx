@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requirePilotUser } from "../../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
+import { getMonthRange, todayInKorea } from "../../../../lib/transactions/monthly";
 import { EditTransactionForm } from "./edit-form";
 
 async function loadTransaction(id: string, ownerId: string) {
@@ -17,8 +18,12 @@ async function loadTransaction(id: string, ownerId: string) {
   }
 }
 
-export default async function EditTransactionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditTransactionPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ month?: string | string[] }>;
+}) {
   const { id } = await params;
+  const { month } = await searchParams;
   if (!isTransactionId(id)) notFound();
 
   const { id: ownerId } = await requirePilotUser();
@@ -27,7 +32,9 @@ export default async function EditTransactionPage({ params }: { params: Promise<
 
   const transaction = result.transaction;
   const date = transaction?.date.toISOString().slice(0, 10);
-  const listHref = date ? `/transactions?month=${date.slice(0, 7)}` : "/transactions";
+  // The list the user came from, so saving or going back returns them there.
+  const returnMonth = typeof month === "string" && getMonthRange(month) ? month : date?.slice(0, 7);
+  const listHref = returnMonth ? `/transactions?month=${returnMonth}` : "/transactions";
 
   return (
     <main id="main-content" tabIndex={-1} className="app-page form-page">
@@ -39,6 +46,8 @@ export default async function EditTransactionPage({ params }: { params: Promise<
         {transaction && date ? (
           <EditTransactionForm
             id={id}
+            returnMonth={returnMonth ?? date.slice(0, 7)}
+            today={todayInKorea()}
             initialValues={{ ...transaction, amount: String(transaction.amount), date, memo: transaction.memo ?? "" }}
           />
         ) : (

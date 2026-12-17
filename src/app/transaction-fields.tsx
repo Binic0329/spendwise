@@ -1,17 +1,19 @@
 import type { ChangeEvent } from "react";
-import { Category, TransactionType } from "../generated/prisma/enums";
+import { TransactionType } from "../generated/prisma/enums";
 import { categoryLabels, typeLabels } from "../lib/transactions/labels";
 import { countMemoCharacters, MAX_MEMO_LENGTH, parseTransactionAmount } from "../lib/transactions/validation";
 import { CategorySelect } from "./category-select";
+import { categoryOptionsFor, MAX_DATE_INPUT, type TransactionField, type TransactionFormValues } from "./transaction-form-rules";
 
-export type TransactionFormValues = Record<"amount" | "type" | "date" | "category" | "memo", string>;
-export type TransactionField = keyof TransactionFormValues;
+export { applyFieldChange, type TransactionField, type TransactionFormValues } from "./transaction-form-rules";
 
 const inputClass = "control mt-1.5 block w-full";
 const won = new Intl.NumberFormat("ko-KR");
 
-export function TransactionFields({ values, errors, disabled, onChange, variant = "default" }: {
+export function TransactionFields({ values, errors, disabled, onChange, variant = "default", savedCategory }: {
   variant?: "default" | "entry";
+  /** The category stored on the transaction being edited, kept in the list even if it no longer fits. */
+  savedCategory?: string;
   values: TransactionFormValues;
   errors?: Record<string, string>;
   disabled: boolean;
@@ -21,6 +23,7 @@ export function TransactionFields({ values, errors, disabled, onChange, variant 
   const isEntry = variant === "entry";
   const memoLength = isEntry ? countMemoCharacters(values.memo) : 0;
   const showAmount = isEntry && amount !== null && Number.isSafeInteger(amount) && !errors?.amount;
+  const categoryOptions = categoryOptionsFor(values.type, savedCategory);
 
   function inputProps(field: TransactionField) {
     const error = errors?.[field];
@@ -103,13 +106,14 @@ export function TransactionFields({ values, errors, disabled, onChange, variant 
       )}
       <div>
         <label htmlFor="date" className="text-sm font-semibold text-secondary">거래일</label>
-        <input {...inputProps("date")} type="date" required />
+        <input {...inputProps("date")} type="date" max={MAX_DATE_INPUT} required />
         {renderError("date")}
       </div>
       <div>
         <label id="category-label" htmlFor="category" className="text-sm font-semibold text-secondary">카테고리</label>
         {isEntry ? (
           <CategorySelect
+            options={categoryOptions}
             value={values.category}
             disabled={disabled}
             invalid={Boolean(errors?.category)}
@@ -118,7 +122,7 @@ export function TransactionFields({ values, errors, disabled, onChange, variant 
         ) : (
           <select {...inputProps("category")} required>
             <option value="">선택해 주세요</option>
-            {Object.values(Category).map(category => <option key={category} value={category}>{categoryLabels[category]}</option>)}
+            {categoryOptions.map(category => <option key={category} value={category}>{categoryLabels[category]}</option>)}
           </select>
         )}
         {renderError("category")}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMonthInKorea, getMonthRange } from "./monthly";
+import { currentMonthInKorea, getMonthRange, todayInKorea } from "./monthly";
 
 describe("monthly transaction dates", () => {
   it.each([
@@ -21,5 +21,10 @@ describe("monthly transaction dates", () => {
   it("takes the default month from the Korean calendar at midnight", () => {
     expect(currentMonthInKorea(new Date("2026-12-31T14:59:59Z"))).toBe("2026-12");
     expect(currentMonthInKorea(new Date("2026-12-31T15:00:00Z"))).toBe("2027-01");
+  });
+  it("uses the Korean calendar day for today's date", () => {
+    expect(todayInKorea(new Date("2026-12-17T14:59:59Z"))).toBe("2026-12-17");
+    expect(todayInKorea(new Date("2026-12-17T15:00:00Z"))).toBe("2026-12-18");
+    expect(todayInKorea(new Date("2026-12-31T15:00:00Z"))).toBe("2027-01-01");
   });
 });

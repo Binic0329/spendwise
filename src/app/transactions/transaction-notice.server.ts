@@ -1,12 +1,18 @@
 import { cookies } from "next/headers";
+import {
+  formatTransactionNotice,
+  transactionNoticeCookie,
+  transactionNoticeMaxAge,
+  type TransactionNoticeKind,
+} from "./transaction-notice-cookie";
 
-export const transactionNoticeCookie = "spendwise_transaction_notice";
+export { transactionNoticeCookie };
 
-export async function queueTransactionNotice(kind: "edited" | "deleted", month: string) {
+export async function queueTransactionNotice(kind: TransactionNoticeKind, month: string, movedTo?: string) {
   const store = await cookies();
-  store.set(transactionNoticeCookie, `${kind}.${month}`, {
+  store.set(transactionNoticeCookie, formatTransactionNotice(kind, month, movedTo), {
     path: "/transactions",
-    maxAge: 45,
+    maxAge: transactionNoticeMaxAge,
     sameSite: "lax",
   });
 }

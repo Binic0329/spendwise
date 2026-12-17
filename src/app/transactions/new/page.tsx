@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePilotUser } from "../../../lib/pilot-session";
+import { todayInKorea } from "../../../lib/transactions/monthly";
 import { TransactionForm } from "../../transaction-form";
 
 export default async function NewTransactionPage() {
@@ -12,7 +13,7 @@ export default async function NewTransactionPage() {
           월별 거래 목록 보기 <span aria-hidden="true" className="motion-arrow">→</span>
         </Link>
       </header>
-      <TransactionForm />
+      <TransactionForm today={todayInKorea()} />
     </main>
   );
 }

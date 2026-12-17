@@ -59,8 +59,13 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.getByLabel("조회 월").fill(month);
       await page.getByRole("button", { name: "조회" }).click();
       await expect(page).toHaveURL(listPath);
-      await expect(page.getByText("수입 920,000원 감소")).toBeVisible();
-      await expect(page.getByText("지출 80,000원 증가")).toBeVisible();
+      // The arrow shows the direction only. Red means the change is bad for the user.
+      const incomeChange = page.locator("p").filter({ hasText: "수입 920,000원 감소" });
+      const expenseChange = page.locator("p").filter({ hasText: "지출 80,000원 증가" });
+      await expect(incomeChange).toHaveClass(/text-danger/);
+      await expect(incomeChange.locator("[data-direction]")).toHaveText("\u00a0↓");
+      await expect(expenseChange).toHaveClass(/text-danger/);
+      await expect(expenseChange.locator("[data-direction]")).toHaveText("\u00a0↑");
       await expectSummary(page, ["70,000원", "80,000원", "-10,000원"]);
       await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);
       await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "100.0%"]);
@@ -73,11 +78,10 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await page.getByRole("option", { name: "식비", exact: true }).click();
       await page.getByLabel("메모 (선택)").fill(memo);
       await page.getByRole("button", { name: "거래 저장" }).click();
-      await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");
-      // Reopen the previously viewed month through the in-app navigation.
-      await page.getByRole("link", { name: "월별 거래 목록 보기" }).click();
-      await page.getByLabel("조회 월").fill(month);
-      await page.getByRole("button", { name: "조회" }).click();
+      // 2094 is after today, so the form asks once, then opens the saved month.
+      await page.getByRole("button", { name: "이 날짜로 저장" }).click();
+      await expect(page).toHaveURL(listPath);
+      await expect(page.getByText("거래를 저장했습니다.")).toBeVisible();
       await expectSummary(page, ["70,000원", "85,000원", "-15,000원"]);
       await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타", "식비"]);
       await expect(expenseTable.getByRole("cell")).toHaveText(["80,000원", "94.1%", "5,000원", "5.9%"]);
@@ -86,7 +90,9 @@ test("월 경계, 빈 달, 음수 순액과 거래 추가·수정·삭제 후 �
       await row.getByRole("link", { name: "수정" }).click();
       await page.getByLabel("금액 (원)").fill("20000");
       await page.getByLabel("유형").selectOption("INCOME");
+      await page.getByLabel("카테고리").selectOption("OTHER");
       await page.getByRole("button", { name: "수정 저장" }).click();
+      await page.getByRole("button", { name: "이 날짜로 저장" }).click();
       await expect(page).toHaveURL(listPath);
       await expectSummary(page, ["90,000원", "80,000원", "10,000원"]);
       await expect(expenseTable.getByRole("rowheader")).toHaveText(["기타"]);

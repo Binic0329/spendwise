@@ -21,6 +21,16 @@ export function currentMonthInKorea(now = new Date()) {
   return `${year}-${month}`;
 }
 
+export function todayInKorea(now = new Date()) {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 export async function listMonthlyTransactions(
   db: Pick<PrismaClient, "transaction">,
   range: NonNullable<ReturnType<typeof getMonthRange>>,
@@ -29,7 +39,7 @@ export async function listMonthlyTransactions(
   const rows = await db.transaction.findMany({
     where: { ownerId, date: { gte: range.start, lte: range.end } },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, date: true, amount: true, type: true, category: true },
+    select: { id: true, date: true, amount: true, type: true, category: true, memo: true },
   });
   return rows.map(row => ({ ...row, date: row.date.toISOString().slice(0, 10) }));
 }

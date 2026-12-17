@@ -71,8 +71,8 @@ for (const profile of [
       await first.getByRole("combobox", { name: "카테고리" }).click();
       await first.getByRole("option", { name: "식비", exact: true }).click();
       await first.getByRole("button", { name: "거래 저장" }).click();
-      await expect(first.getByRole("status")).toHaveText("거래를 저장했습니다.");
-      await first.getByRole("link", { name: "월별 거래 목록 보기" }).click();
+      await expect(first).toHaveURL(`/transactions?month=${today.slice(0, 7)}`);
+      await expect(first.getByText("거래를 저장했습니다.")).toBeVisible();
       const row = first.getByRole("row").filter({ hasText: "67,890" });
       await expect(row).toBeVisible();
       await expect(first.getByText("999,999", { exact: false })).toHaveCount(0);

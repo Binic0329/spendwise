@@ -153,7 +153,7 @@ it("compares both months in the same snapshot when a transaction moves across th
   const afterEdit = await loadMonthlyComparison(db, range, ownerId);
   expect(afterEdit.summary?.income).toBe(BigInt(0));
   expect(afterEdit.comparison).toEqual([
-    { text: "수입 10,000원 감소" },
+    { text: "수입 10,000원 감소", direction: "DOWN", tone: "BAD" },
     { text: "지출 0원 변동 없음" },
   ]);
 });
