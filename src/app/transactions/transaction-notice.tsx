@@ -15,32 +15,38 @@ export const NOTICE_WITH_LINK_DURATION_MS = 10000;
 
 type Notice = { message: string; movedTo?: string };
 
-// The notice cookie is cleared as soon as it is read, so a reload doesn't show it again. The
-// router can still mount the list a second time right after opening it (for example when it
-// refreshes a list it had cached). Keeping the notice here for a short while lets that second
-// mount show it too. A reload starts with this empty.
-let recentNotice: { month: string; notice: Notice; until: number } | undefined;
-
-export function TransactionNotice({ cookieName, month }: { cookieName: string; month: string }) {
-  const [notice, setNotice] = useState<Notice>();
+/**
+ * A new transaction opens its list with `notice=created` in the address, so the notice is part of
+ * the first draw. Edits and deletes pass theirs in a short-lived cookie set by the server action.
+ */
+export function TransactionNotice({ cookieName, month, created = false }: {
+  cookieName: string;
+  month: string;
+  created?: boolean;
+}) {
+  const [notice, setNotice] = useState<Notice | undefined>(created ? { message: messages.created } : undefined);
   const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (!created) return;
+    // Take the notice out of the address, so a reload or a shared link doesn't show it again.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("notice") !== "created") return;
+    url.searchParams.delete("notice");
+    window.history.replaceState(window.history.state, "", url);
+  }, [created]);
 
   useEffect(() => {
     const prefix = `${cookieName}=`;
     const frame = requestAnimationFrame(() => {
       const cookie = document.cookie.split(";").map(entry => entry.trim()).find(entry => entry.startsWith(prefix));
-      if (!cookie) {
-        if (recentNotice?.month === month && Date.now() < recentNotice.until) setNotice(recentNotice.notice);
-        return;
-      }
+      if (!cookie) return;
       const [kind, targetMonth, movedTo] = cookie.slice(prefix.length).split(".");
       if (targetMonth && targetMonth !== month) return;
-      if (kind !== "created" && kind !== "edited" && kind !== "deleted") return;
+      if (kind !== "edited" && kind !== "deleted") return;
 
       document.cookie = `${prefix}; Max-Age=0; Path=/transactions; SameSite=Lax`;
-      const next = { message: messages[kind], movedTo: /^\d{4}-\d{2}$/.test(movedTo ?? "") ? movedTo : undefined };
-      recentNotice = { month, notice: next, until: Date.now() + 2000 };
-      setNotice(next);
+      setNotice({ message: messages[kind], movedTo: /^\d{4}-\d{2}$/.test(movedTo ?? "") ? movedTo : undefined });
     });
     return () => cancelAnimationFrame(frame);
   }, [cookieName, month]);
@@ -78,10 +84,7 @@ export function TransactionNotice({ cookieName, month }: { cookieName: string; m
               </p>
             )}
           </div>
-          <button type="button" className="row-action shrink-0 text-success hover:bg-success-surface" onClick={() => {
-              recentNotice = undefined;
-              setNotice(undefined);
-            }}>
+          <button type="button" className="row-action shrink-0 text-success hover:bg-success-surface" onClick={() => setNotice(undefined)}>
             닫기
           </button>
         </div>

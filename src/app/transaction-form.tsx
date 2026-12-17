@@ -6,7 +6,6 @@ import { parseTransactionAmount, validateTransactionForm } from "../lib/transact
 import { FutureDateConfirm, isFutureDate } from "./future-date-confirm";
 import { applyFieldChange, TransactionFields, type TransactionField, type TransactionFormValues } from "./transaction-fields";
 import { TransactionStatus } from "./transaction-status";
-import { formatTransactionNotice, transactionNoticeCookie, transactionNoticeMaxAge } from "./transactions/transaction-notice-cookie";
 
 type Feedback = { message: string; fields?: Record<string, string> };
 
@@ -71,14 +70,12 @@ export function TransactionForm({ today }: { today: string }) {
       });
 
       if (response.status === 201) {
-        // Show the saved transaction in its month, with the notice on the list. The router may hold
-        // a copy of that list from before this save (a prefetch from the home screen), so refresh it
-        // after opening. The form stays disabled until the list opens, so the same transaction
+        // Show the saved transaction in its month, with the notice on the list. The notice goes in
+        // the address, so the list is loaded fresh for this save and shows the notice as it first
+        // draws; a copy of the list the router already holds (a prefetch from the home screen)
+        // can't drop it. The form stays disabled until the list opens, so the same transaction
         // can't be saved twice.
-        const month = values.date.slice(0, 7);
-        document.cookie = `${transactionNoticeCookie}=${formatTransactionNotice("created", month)}; Max-Age=${transactionNoticeMaxAge}; Path=/transactions; SameSite=Lax`;
-        router.push(`/transactions?month=${month}`);
-        router.refresh();
+        router.push(`/transactions?month=${values.date.slice(0, 7)}&notice=created`);
         return;
       }
 

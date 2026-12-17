@@ -25,10 +25,10 @@ const percent = new Intl.NumberFormat("ko-KR", {
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<{ month?: string | string[]; notice?: string | string[] }>;
 }) {
   const { id: ownerId } = await requirePilotUser();
-  const { month } = await searchParams;
+  const { month, notice } = await searchParams;
   const defaultMonth = currentMonthInKorea();
   const selectedMonth = typeof month === "string" ? month : defaultMonth;
   const range = Array.isArray(month) ? null : getMonthRange(selectedMonth);
@@ -74,7 +74,12 @@ export default async function TransactionsPage({
           <p role="alert" className="feedback feedback-danger">조회할 월을 다시 선택해 주세요. 예: 2026-12</p>
         )}
       </section>
-      <TransactionNotice key={selectedMonth} month={selectedMonth} cookieName={transactionNoticeCookie} />
+      <TransactionNotice
+        key={selectedMonth}
+        month={selectedMonth}
+        cookieName={transactionNoticeCookie}
+        created={range !== null && notice === "created"}
+      />
     </main>
   );
 }
