@@ -2,9 +2,12 @@ import { typeLabels } from "./labels";
 import { getMonthRange, listMonthlyTransactions } from "./monthly";
 import { summarizeMonthlyTransactions } from "./monthly-summary";
 
-type ComparisonLine = {
+export type ComparisonLine = {
   text: string;
-  increase?: keyof typeof typeLabels;
+  /** Which way the total moved. The arrow follows this alone. */
+  direction?: "UP" | "DOWN";
+  /** Whether the move is good news: more income or less spending. Shown by color. */
+  tone?: "GOOD" | "BAD";
   increasePercent?: string;
 };
 
@@ -27,11 +30,12 @@ function formatIncreasePercent(delta: bigint, previous: bigint) {
 
 function compareTotal(type: keyof typeof typeLabels, current: bigint, previous: bigint): ComparisonLine {
   const delta = current - previous;
-  return {
-    text: `${typeLabels[type]} ${describeChange(delta)}`,
-    increase: delta > 0 ? type : undefined,
-    increasePercent: delta > 0 && previous > 0 ? formatIncreasePercent(delta, previous) : undefined,
-  };
+  const line: ComparisonLine = { text: `${typeLabels[type]} ${describeChange(delta)}` };
+  if (delta === BigInt(0)) return line;
+  line.direction = delta > 0 ? "UP" : "DOWN";
+  line.tone = (delta > 0) === (type === "INCOME") ? "GOOD" : "BAD";
+  if (delta > 0 && previous > 0) line.increasePercent = formatIncreasePercent(delta, previous);
+  return line;
 }
 
 export async function loadMonthlyComparison(

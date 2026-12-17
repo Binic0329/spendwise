@@ -18,13 +18,18 @@ async function fillTransaction(page: Page) {
   await page.getByLabel("메모 (선택)").fill(transaction.memo);
 }
 
+// The same calendar day the app uses for "today": Korea time.
+const todayInKorea = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
+
 async function expectRetainedSelections(page: Page) {
   await expect(page.getByRole("radio", { name: "지출" })).toBeChecked();
   await expect(page.getByLabel("거래일")).toHaveValue(transaction.date);
   await expect(page.getByRole("combobox", { name: "카테고리" })).toHaveText("식비");
 }
 
-test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁니다", async ({ page }) => {
+test("저장 중 중복 제출을 막고 성공하면 그 달 목록으로 이동해 안내를 보여 줍니다", async ({ page }) => {
   const requests: unknown[] = [];
   const response = Promise.withResolvers<void>();
   await page.route("**/api/transactions", async route => {
@@ -52,13 +57,57 @@ test("저장 중 중복 제출을 막고 성공하면 금액과 메모만 비웁
     response.resolve();
   }
 
-  await expect(page.getByRole("status")).toHaveText("거래를 저장했습니다.");
-  expect(await buttonTop()).toBe(restingTop);
+  await expect(page).toHaveURL(/\/transactions\?month=2026-11$/);
+  const notice = page.locator(".motion-notice-position");
+  await expect(notice).toContainText("거래를 저장했습니다.");
+  await expect(page.getByText("거래를 저장했습니다.")).toBeInViewport();
   expect(requests).toEqual([transaction]);
-  await expect(page.getByLabel("금액 (원)")).toHaveValue("");
-  await expect(page.getByLabel("메모 (선택)")).toHaveValue("");
-  await expect(page.locator("#memo-count")).toHaveText("0/500");
-  await expectRetainedSelections(page);
+  // The notice closes by itself so it doesn't keep covering the list.
+  await expect(notice).not.toContainText("거래를 저장했습니다.", { timeout: 10_000 });
+});
+
+test("새 거래는 오늘 날짜와 지출로 시작하고 유형에 맞는 카테고리만 보여 줍니다", async ({ page }) => {
+  await page.goto("/transactions/new");
+  await expect(page.getByLabel("거래일")).toHaveValue(todayInKorea());
+  await expect(page.getByRole("radio", { name: "지출" })).toBeChecked();
+  // Chromium keeps the year at four digits when the input has a four-digit max.
+  await expect(page.getByLabel("거래일")).toHaveAttribute("max", "9999-12-31");
+
+  const trigger = page.getByRole("combobox", { name: "카테고리" });
+  await trigger.click();
+  await expect(page.getByRole("option", { name: "급여" })).toHaveCount(0);
+  await page.getByRole("option", { name: "식비", exact: true }).click();
+  await expect(trigger).toHaveText("식비");
+
+  await page.getByRole("radio", { name: "수입" }).check();
+  await expect(trigger).toHaveText("선택해 주세요");
+  await trigger.click();
+  await expect(page.getByRole("option")).toHaveText(["급여", "기타"]);
+});
+
+test("오늘보다 뒤의 날짜는 한 번 더 확인한 뒤 저장합니다", async ({ page }) => {
+  const requests: { date: string }[] = [];
+  await page.route("**/api/transactions", async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: { data: transaction } });
+  });
+
+  await page.goto("/transactions/new");
+  await fillTransaction(page);
+  await page.getByLabel("거래일").fill("2099-01-05");
+  await page.getByRole("button", { name: "거래 저장" }).click();
+
+  const warning = page.getByRole("alert").filter({ hasText: "이 날짜로 저장할까요?" });
+  await expect(warning).toContainText("2099-01-05");
+  await page.getByRole("button", { name: "날짜 고치기" }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByLabel("거래일")).toBeFocused();
+  expect(requests).toEqual([]);
+
+  await page.getByRole("button", { name: "거래 저장" }).click();
+  await page.getByRole("button", { name: "이 날짜로 저장" }).click();
+  await expect(page).toHaveURL(/\/transactions\?month=2099-01$/);
+  expect(requests.map(request => request.date)).toEqual(["2099-01-05"]);
 });
 
 test("잘못된 금액과 501 코드 포인트 메모에 항목별 오류를 표시합니다", async ({ page }) => {
@@ -82,7 +131,7 @@ test("잘못된 금액과 501 코드 포인트 메모에 항목별 오류를 표
   await page.getByRole("button", { name: "거래 저장" }).click();
 
   await expect(page.getByRole("region", { name: "거래 입력" }).getByRole("alert")).toHaveText("입력 내용을 확인해 주세요.");
-  await expect(page.getByLabel("금액 (원)")).toHaveAccessibleDescription("금액은 1~2,147,483,647 사이의 정수여야 합니다.");
+  await expect(page.getByLabel("금액 (원)")).toHaveAccessibleDescription("금액은 1원 이상으로 입력해 주세요.");
   await expect(page.getByLabel("메모 (선택)")).toHaveAccessibleDescription(/메모는 최대 500자까지 입력할 수 있습니다/);
   await expect(page.getByLabel("메모 (선택)")).toHaveValue(transaction.memo + "😀");
   expect(requests).toBe(0);
@@ -114,12 +163,13 @@ test("수입과 지출 블록은 키보드로 선택할 수 있고 한 번에 �
 
   await expect(income).toBeEnabled();
   await expect(income).not.toBeChecked();
-  await expect(expense).not.toBeChecked();
+  await expect(expense).toBeChecked();
   await page.getByLabel("금액 (원)").focus();
   await page.keyboard.press("Tab");
-  await expect(income).toBeFocused();
-  await page.keyboard.press("Space");
+  await expect(expense).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
   await expect(income).toBeChecked();
+  await expect(expense).not.toBeChecked();
   await page.keyboard.press("ArrowRight");
   await expect(expense).toBeChecked();
   await expect(income).not.toBeChecked();

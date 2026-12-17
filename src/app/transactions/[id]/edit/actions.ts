@@ -7,7 +7,8 @@ import { queueTransactionNotice } from "../../transaction-notice.server";
 import { requirePilotUser } from "../../../../lib/pilot-session";
 import { getDatabaseClient } from "../../../../lib/db";
 import { isTransactionId } from "../../../../lib/transactions/id";
-import { parseTransactionAmount, validateTransaction } from "../../../../lib/transactions/validation";
+import { getMonthRange } from "../../../../lib/transactions/monthly";
+import { validateTransactionForm } from "../../../../lib/transactions/validation";
 
 export type EditFeedback = {
   message: string;
@@ -22,8 +23,8 @@ export async function saveTransactionEdit(
   const { id: ownerId } = await requirePilotUser();
   if (!isTransactionId(id)) return { message: "수정할 거래를 찾을 수 없습니다." };
 
-  const result = validateTransaction({
-    amount: parseTransactionAmount(form.get("amount")),
+  const result = validateTransactionForm({
+    amount: form.get("amount"),
     type: form.get("type"),
     date: form.get("date"),
     category: form.get("category"),
@@ -46,7 +47,10 @@ export async function saveTransactionEdit(
 
   revalidatePath("/");
   revalidatePath("/transactions");
-  const month = result.data.date.toISOString().slice(0, 7);
-  await queueTransactionNotice("edited", month);
-  redirect(`/transactions?month=${month}`);
+  // Go back to the list the user came from. If the new date is in another month, the notice says so.
+  const savedMonth = result.data.date.toISOString().slice(0, 7);
+  const returnMonth = form.get("returnMonth");
+  const listMonth = typeof returnMonth === "string" && getMonthRange(returnMonth) ? returnMonth : savedMonth;
+  await queueTransactionNotice("edited", listMonth, savedMonth);
+  redirect(`/transactions?month=${listMonth}`);
 }

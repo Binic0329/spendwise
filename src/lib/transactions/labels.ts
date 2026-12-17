@@ -12,3 +12,13 @@ export const categoryLabels = {
   SALARY: "급여",
   OTHER: "기타",
 } satisfies Record<Category, string>;
+
+// Categories each type may use, in the order the pickers show them. 기타 fits both.
+export const categoriesByType = {
+  INCOME: ["SALARY", "OTHER"],
+  EXPENSE: ["FOOD", "TRANSPORT", "HOUSING", "SHOPPING", "HEALTH", "LEISURE", "OTHER"],
+} as const satisfies Record<TransactionType, readonly Category[]>;
+
+export function isCategoryAllowed(type: TransactionType, category: Category) {
+  return (categoriesByType[type] as readonly Category[]).includes(category);
+}

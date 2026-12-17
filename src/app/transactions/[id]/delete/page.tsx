@@ -13,7 +13,7 @@ async function loadTransaction(id: string, ownerId: string) {
   try {
     const transaction = await getDatabaseClient().transaction.findUnique({
       where: { id, ownerId },
-      select: { date: true, amount: true, type: true, category: true },
+      select: { date: true, amount: true, type: true, category: true, memo: true },
     });
     return { transaction };
   } catch {
@@ -46,6 +46,8 @@ export default async function DeleteTransactionPage({ params, searchParams }: {
               <dt>유형</dt><dd>{typeLabels[transaction.type]}</dd>
               <dt>카테고리</dt><dd>{categoryLabels[transaction.category]}</dd>
               <dt>금액</dt><dd>{currency.format(transaction.amount)}</dd>
+              <dt>메모</dt>
+              <dd className={`whitespace-pre-wrap wrap-anywhere ${transaction.memo ? "" : "font-normal! text-muted"}`}>{transaction.memo || "없음"}</dd>
             </dl>
             <DeleteTransactionForm id={id} month={month} />
           </>

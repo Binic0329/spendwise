@@ -25,10 +25,10 @@ const percent = new Intl.NumberFormat("ko-KR", {
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<{ month?: string | string[]; notice?: string | string[] }>;
 }) {
   const { id: ownerId } = await requirePilotUser();
-  const { month } = await searchParams;
+  const { month, notice } = await searchParams;
   const defaultMonth = currentMonthInKorea();
   const selectedMonth = typeof month === "string" ? month : defaultMonth;
   const range = Array.isArray(month) ? null : getMonthRange(selectedMonth);
@@ -71,10 +71,15 @@ export default async function TransactionsPage({
             <MonthlyResults month={selectedMonth} range={range} ownerId={ownerId} />
           </Suspense>
         ) : (
-          <p role="alert" className="feedback feedback-danger">조회할 월을 YYYY-MM 형식으로 선택해 주세요.</p>
+          <p role="alert" className="feedback feedback-danger">조회할 월을 다시 선택해 주세요. 예: 2026-12</p>
         )}
       </section>
-      <TransactionNotice key={selectedMonth} month={selectedMonth} cookieName={transactionNoticeCookie} />
+      <TransactionNotice
+        key={selectedMonth}
+        month={selectedMonth}
+        cookieName={transactionNoticeCookie}
+        created={range !== null && notice === "created"}
+      />
     </main>
   );
 }
@@ -150,11 +155,13 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
           {comparison && (
             <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-muted">
               <h3 className="font-semibold text-secondary">전월 대비</h3>
-              {comparison.map(({ text, increase, increasePercent }) => (
-                <p key={text} className={`tabular-nums ${increase === "INCOME" ? "font-bold text-income" : increase === "EXPENSE" ? "font-bold text-expense" : ""}`}>
+              {comparison.map(({ text, direction, tone, increasePercent }) => (
+                // The arrow only says which way the amount moved. The color says whether that is good:
+                // more income or less spending is green, less income or more spending is red.
+                <p key={text} className={`tabular-nums ${tone === "GOOD" ? "font-bold text-success" : tone === "BAD" ? "font-bold text-danger" : ""}`}>
                   <span>{text}</span>
                   {increasePercent && <span>{" "}({increasePercent})</span>}
-                  {increase && <span aria-hidden="true">{"\u00a0"}{increase === "INCOME" ? "↑" : "↓"}</span>}
+                  {direction && <span aria-hidden="true" data-direction={direction}>{"\u00a0"}{direction === "UP" ? "↑" : "↓"}</span>}
                 </p>
               ))}
             </div>
@@ -187,7 +194,7 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
                 </thead>
                 <tbody role="rowgroup" className="divide-y divide-line border-t border-line sm:border-0">
                   {transactions.map(transaction => (
-                    <tr role="row" key={transaction.id} className="hover:bg-canvas/60">
+                    <tr role="row" key={transaction.id} className="relative hover:bg-canvas/60">
                       <td role="cell" className="ledger-date whitespace-nowrap text-xs tabular-nums text-muted sm:py-2 sm:pl-6 sm:pr-2 sm:text-sm">
                         <time dateTime={transaction.date}>{transaction.date}</time>
                       </td>
@@ -196,11 +203,23 @@ async function MonthlyResults({ month: selectedMonth, range, ownerId }: {
                           {typeLabels[transaction.type]}
                         </span>
                       </td>
-                      <td role="cell" className="ledger-category font-semibold wrap-anywhere sm:py-2 sm:pr-2">{categoryLabels[transaction.category]}</td>
+                      <td role="cell" className="ledger-category min-w-0 sm:py-2 sm:pr-2">
+                        {/* The link covers the whole row, so tapping anywhere outside the buttons opens the detail view. */}
+                        <Link
+                          href={`/transactions/${transaction.id}?month=${selectedMonth}`}
+                          prefetch={false}
+                          className="font-semibold wrap-anywhere after:absolute after:inset-0 hover:underline"
+                        >
+                          {categoryLabels[transaction.category]}<span className="sr-only"> 상세 보기</span>
+                        </Link>
+                        {transaction.memo && (
+                          <p className="ledger-memo line-clamp-1 text-xs text-muted wrap-anywhere">{transaction.memo}</p>
+                        )}
+                      </td>
                       <td role="cell" className={`ledger-amount text-right font-semibold wrap-anywhere tabular-nums sm:py-2 sm:pr-2 ${transaction.type === "INCOME" ? "text-income" : "text-expense"}`}>{currency.format(transaction.amount)}</td>
                       <td role="cell" className="ledger-actions sm:pr-3">
-                        <div className="flex justify-end">
-                          <Link href={`/transactions/${transaction.id}/edit`} prefetch={false} className="row-action text-edit hover:bg-edit-surface hover:text-edit-hover active:bg-edit-surface active:text-edit-hover">수정</Link>
+                        <div className="relative z-10 flex justify-end">
+                          <Link href={`/transactions/${transaction.id}/edit?month=${selectedMonth}`} prefetch={false} className="row-action text-edit hover:bg-edit-surface hover:text-edit-hover active:bg-edit-surface active:text-edit-hover">수정</Link>
                           <Link href={`/transactions/${transaction.id}/delete?month=${selectedMonth}`} prefetch={false} className="row-action row-action-delete">삭제</Link>
                         </div>
                       </td>

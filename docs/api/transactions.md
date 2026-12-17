@@ -22,8 +22,8 @@
 | --- | --- |
 | type | INCOME 또는 EXPENSE입니다. |
 | amount | JSON 숫자이며 1~2,147,483,647의 정수입니다. 숫자 문자열·소수·0·음수는 거부합니다. |
-| date | 실제 존재하는 YYYY-MM-DD 달력 날짜입니다. 0001~9999년을 허용하며 미래 날짜를 별도로 금지하지 않습니다. UTC 자정 Date로 DB에 전달하고 응답에는 날짜 문자열만 반환합니다. |
-| category | FOOD·TRANSPORT·HOUSING·SHOPPING·HEALTH·LEISURE·SALARY·OTHER입니다. 유형별 조합 제한은 없습니다. |
+| date | 실제 존재하는 YYYY-MM-DD 달력 날짜입니다. 0001~9999년을 허용하며 미래 날짜를 별도로 금지하지 않습니다. 화면에서는 오늘보다 뒤의 날짜를 저장하기 전에 한 번 더 확인합니다. UTC 자정 Date로 DB에 전달하고 응답에는 날짜 문자열만 반환합니다. |
+| category | FOOD·TRANSPORT·HOUSING·SHOPPING·HEALTH·LEISURE·SALARY·OTHER입니다. 유형에 맞는 카테고리만 받습니다. INCOME은 SALARY·OTHER, EXPENSE는 SALARY를 뺀 나머지입니다. 맞지 않으면 400 VALIDATION_ERROR와 `fields.category`를 반환합니다. |
 | memo | 생략·null·빈 문자열은 메모 없음입니다. 문자열의 앞뒤 공백을 정리한 후 최대 500 Unicode 코드 포인트를 허용합니다. 숫자·배열·객체는 거부합니다. 500자 제한은 사용자 결정에 따라 적용했습니다. |
 
 추가 필드는 거부합니다. ID·생성 시각은 서버와 DB가 정하며 사용자가 지정할 수 없습니다. 값과 타입을 임의 변환하지 않습니다. 메모에 HTML처럼 보이는 문자열을 넣어도 실행하지 않고 데이터로 보관합니다. 후속 화면에서도 일반 텍스트로 표시해야 합니다.
@@ -32,7 +32,7 @@
 
 성공은 201이며 `data` 안에 id·type·amount·date·category·memo·createdAt을 반환합니다. date는 날짜 문자열, createdAt은 ISO 시각 문자열입니다. 실제 예시에서 UUID와 생성 시각은 자동 생성되므로 매번 달라집니다.
 
-오류는 `{ "error": { "code": "...", "message": "..." } }` 구조입니다. 입력 검증 오류에만 고정 필드 이름에 대한 `fields`를 추가합니다. 입력값을 오류에 그대로 복사하지 않습니다. 성공·오류 모두 Cache-Control: no-store를 반환합니다.
+오류는 `{ "error": { "code": "...", "message": "..." } }` 구조입니다. 입력 검증 오류에만 고정 필드 이름에 대한 `fields`를 추가합니다. `fields`의 문구는 사용자가 바로 고칠 수 있게 경우별로 나눕니다. 금액은 비었을 때·숫자가 아닐 때·1원 미만·최대값 초과, 거래일은 비었을 때·연도가 다섯 자리 이상일 때·없는 날짜일 때 각각 다른 문구를 씁니다. 입력값을 오류에 그대로 복사하지 않습니다. 성공·오류 모두 Cache-Control: no-store를 반환합니다.
 
 | 상태 | code | 의미 |
 | --- | --- | --- |
