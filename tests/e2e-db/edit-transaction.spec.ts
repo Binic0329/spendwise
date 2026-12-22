@@ -116,3 +116,24 @@ test("없는 거래의 주소와 저장 중 사라진 거래를 안내합니다"
   await form.getByRole("button", { name: "이 날짜로 저장" }).click();
   await expect(form.getByRole("alert")).toHaveText("수정할 거래를 찾을 수 없습니다.");
 });
+
+test("저장 오류 뒤에도 고른 유형과 카테고리가 남고 다시 저장하면 그대로 저장됩니다", async ({ page, transaction }) => {
+  const { db, id, amount } = transaction;
+  await page.goto(`/transactions/${id}/edit?month=2038-04`);
+  const form = page.getByRole("region", { name: "거래 수정 양식" });
+  await form.getByLabel("유형").selectOption("INCOME");
+  await form.getByLabel("카테고리").selectOption("SALARY");
+  await form.getByLabel("금액 (원)").fill("13,500");
+  await form.getByRole("button", { name: "수정 저장" }).click();
+  // 2038 is after today, but input with other problems goes straight to the server.
+  await expect(form.getByRole("alert")).toHaveText("입력 내용을 확인해 주세요.");
+  await expect(form.getByLabel("유형")).toHaveValue("INCOME");
+  await expect(form.getByLabel("카테고리")).toHaveValue("SALARY");
+
+  await form.getByLabel("금액 (원)").fill(String(amount));
+  await form.getByRole("button", { name: "수정 저장" }).click();
+  await form.getByRole("button", { name: "이 날짜로 저장" }).click();
+  await expect(page).toHaveURL(/\/transactions\?month=2038-04$/);
+  expect((await db.query('SELECT type, category FROM "Transaction" WHERE id = $1::uuid', [id])).rows)
+    .toEqual([{ type: "INCOME", category: "SALARY" }]);
+});
