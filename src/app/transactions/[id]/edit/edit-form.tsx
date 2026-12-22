@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { validateTransactionForm } from "../../../../lib/transactions/validation";
 import { FutureDateConfirm, isFutureDate } from "../../../future-date-confirm";
 import { applyFieldChange, TransactionFields, type TransactionFormValues } from "../../../transaction-fields";
@@ -30,10 +30,15 @@ export function EditTransactionForm({ id, initialValues, returnMonth, today }: {
       onSubmit={event => {
         // A later date than today is often a typo, so ask once before saving it. Input with other
         // problems goes straight to the server, which names every problem first.
+        event.preventDefault();
         if (isFutureDate(values.date, today) && confirmedDate.current !== values.date && validateTransactionForm(values).ok) {
-          event.preventDefault();
           setConfirmingDate(values.date);
+          return;
         }
+        // React resets a form after running its `action`, which would put the selects back to their
+        // first values. Calling the action here keeps what the user chose when saving fails.
+        const data = new FormData(event.currentTarget);
+        startTransition(() => action(data));
       }}
     >
       <input type="hidden" name="returnMonth" value={returnMonth} />
